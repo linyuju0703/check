@@ -4,398 +4,197 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>塑膠射出試模參數對比系統</title>
-  <!-- 載入 Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- 載入 Google Fonts (Inter 與 Noto Sans TC) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: {
-            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
-          },
-          colors: {
-            slate: {
-              850: '#152033',
-            }
-          }
+          fontFamily: { sans: ['Inter', 'Noto Sans TC', 'sans-serif'] },
+          colors: { slate: { 850: '#152033' } }
         }
       }
-    }
+    };
   </script>
   <style>
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #f1f5f9;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
-    }
+    body { font-family: 'Inter', 'Noto Sans TC', sans-serif; }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
   <!-- 頂部導覽列 -->
-  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center shadow-inner shrink-0">
-          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-          </svg>
-        </div>
-        <div class="truncate">
-          <h1 class="text-base sm:text-lg font-bold tracking-wide leading-tight truncate">塑膠射出試模參數對比系統</h1>
-          <p class="text-[11px] text-slate-300 hidden sm:block">產線現場 SQE / 品保專用 · T1~T3、PVT 與量產抽檢並排對比</p>
+        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-sm shrink-0">SQE</div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">塑膠射出試模參數對比系統</h1>
+          <p class="text-xs text-slate-400 truncate">T1 / T2 / T3 / PVT 並排對比・自動超標亮燈・漂移預警</p>
         </div>
       </div>
 
-      <!-- 工具列按鈕 -->
-      <div class="flex items-center gap-2 shrink-0">
-        <button onclick="openStandardsModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-medium border border-slate-700 transition flex items-center gap-1.5">
-          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
-          </svg>
-          <span>材料標準庫</span>
+      <div class="flex items-center gap-2 flex-wrap">
+        <label class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5 cursor-pointer select-none" title="開啟後只記錄材質，不套用上下限紅燈判定">
+          <input type="checkbox" id="ignoreStandardsToggle" onchange="toggleIgnoreStandards(this.checked)" class="rounded accent-blue-500" />
+          <span class="hidden sm:inline">僅記錄材質</span>
+          <span class="sm:hidden">無標準</span>
+        </label>
+        <button onclick="openStandardsModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-medium border border-slate-700 transition">
+          材料標準庫
         </button>
-        <button onclick="exportToCSV()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-          </svg>
-          <span class="hidden sm:inline">匯出 CSV</span>
+        <button onclick="exportCSV()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium transition">
+          匯出 CSV
         </button>
-        <button onclick="confirmResetData()" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-900/70 text-slate-300 hover:text-rose-200 text-xs font-medium border border-slate-700 transition" title="清除 localStorage 並還原預設範例">
-          重置範例
+        <button onclick="openRecordModal()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold transition">
+          + 新增試模紀錄
         </button>
       </div>
     </div>
   </header>
 
-  <!-- 主內容區 -->
-  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 flex flex-col lg:flex-row gap-6">
-
-    <!-- 左側欄位：依料號分組清單與搜尋 -->
-    <aside class="w-full lg:w-80 shrink-0 flex flex-col gap-4">
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col gap-3">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-blue-600"></span>
-            料號清單
-          </h2>
-          <button onclick="openRecordModal()" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition shadow-sm">
-            ＋ 新增紀錄
-          </button>
-        </div>
-
-        <!-- 搜尋框 -->
-        <div class="relative">
-          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"></path>
-          </svg>
-          <input id="searchInput" type="text" placeholder="搜尋料號、零件名稱、供應商..." oninput="renderPartList()"
-            class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50" />
-        </div>
-
-        <!-- 材質篩選標籤 -->
-        <div class="flex items-center gap-1.5 flex-wrap" id="materialFilterChips"></div>
-
-        <!-- 料號列表 -->
-        <div id="partListContainer" class="flex flex-col gap-2 max-h-[320px] lg:max-h-[560px] overflow-y-auto pr-1"></div>
+  <!-- 主體雙欄 -->
+  <div class="max-w-[1600px] w-full mx-auto flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 sm:p-6">
+    <!-- 左側零件清單 -->
+    <aside class="lg:col-span-4 xl:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+      <div class="p-4 border-b border-slate-200 space-y-3">
+        <input id="searchInput" type="text" oninput="renderAll()" placeholder="搜尋料號、品名、供應商..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <div id="materialChips" class="flex flex-wrap gap-1.5"></div>
       </div>
-
-      <!-- 當前材質標準快速卡 -->
-      <div class="bg-slate-800 text-slate-100 rounded-2xl p-4 shadow-sm border border-slate-700 hidden lg:block">
+      <div id="partList" class="p-3 space-y-2 overflow-y-auto custom-scrollbar max-h-[420px] lg:max-h-[calc(100vh-280px)]"></div>
+      <div class="mt-auto p-4 bg-slate-900 text-white border-t border-slate-800">
         <div class="flex items-center justify-between mb-2">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">目前選用材質標準</h3>
-          <span id="sidebarMatBadge" class="text-xs font-bold px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/30">--</span>
+          <span class="text-xs font-semibold text-slate-300">目前材質標準</span>
+          <span id="sidebarBadge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-600">ABS</span>
         </div>
-        <div id="sidebarMatSpecs" class="text-xs space-y-1.5 text-slate-200"></div>
+        <div id="sidebarSpecs" class="space-y-1.5 text-xs"></div>
       </div>
     </aside>
 
-    <!-- 右側主畫面：並排對比表格與異常摘要 -->
-    <section class="flex-1 min-w-0 flex flex-col gap-5">
-
-      <!-- 選中料號標題卡 -->
-      <div id="selectedPartHeader" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"></div>
-
-      <!-- 並排對比表格 -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
-        <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/80">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">並排參數對比表</h2>
-            <p class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-3">
-              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></span>紅底：超出標準上下限 (⚠️)</span>
-              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span>黃底：標準內但與前幾次 OK 平均差異 &gt;10% (⚡)</span>
-            </p>
-          </div>
-          <button onclick="openRecordModalForCurrentPart()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm transition flex items-center gap-1.5 self-start sm:self-center shrink-0">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-            </svg>
-            為此料號新增紀錄
-          </button>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse min-w-[680px]" id="comparisonTable"></table>
-        </div>
+    <!-- 右側對比區 -->
+    <main class="lg:col-span-8 xl:col-span-9 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 flex flex-col gap-5 min-w-0">
+      <div id="partHeader" class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4"></div>
+      <div class="overflow-x-auto custom-scrollbar rounded-xl border border-slate-200">
+        <table class="w-full text-left border-collapse min-w-[680px]">
+          <thead id="matrixHead"></thead>
+          <tbody id="matrixBody"></tbody>
+        </table>
       </div>
+    </main>
+  </div>
 
-      <!-- 自動異常分析摘要 -->
-      <div id="analysisSummaryCard" class="rounded-2xl shadow-sm border p-5 transition-colors"></div>
-
-    </section>
-  </main>
-
-  <footer class="bg-white border-t border-slate-200 py-3 mt-8">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-      <span>所有新增/修改的紀錄與自訂材質皆自動儲存於瀏覽器 localStorage。</span>
-      <span>塑膠射出試模參數對比系統 · 產線平板友善版</span>
-    </div>
-  </footer>
-
-  <!-- ========== Modal 1: 新增試模紀錄 (支援獨立零件名稱與動態材質下拉) ========== -->
-  <div id="recordModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl w-full max-w-xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
-      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
-        <div>
-          <h3 class="font-bold text-base">新增試模紀錄</h3>
-          <p class="text-[11px] text-slate-300">可輸入既有料號新增下一階段，或直接輸入新料號建立</p>
-        </div>
-        <button onclick="closeModal('recordModal')" class="text-slate-300 hover:text-white p-1">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-        </button>
+  <!-- 新增/編輯試模紀錄 Modal -->
+  <div id="recordModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 id="recordModalTitle" class="text-lg font-bold">新增試模紀錄</h2>
+        <button onclick="closeRecordModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">×</button>
       </div>
-      <form id="recordForm" onsubmit="saveRecord(event)" class="p-5 space-y-4 overflow-y-auto">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">料號／零件編號 *</label>
-            <input type="text" id="recPartCode" required placeholder="例如：43-222-333-000"
-              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">零件名稱</label>
-            <input type="text" id="recPartName" placeholder="例如：p-knckle"
-              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">供應商 *</label>
-            <input type="text" id="recSupplier" required placeholder="例如：友秀"
-              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">材質 *</label>
-            <select id="recMaterial" required onchange="updateRecordModalHints()"
-              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 bg-white"></select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">試模階段 *</label>
-            <select id="recStage"="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 bg-white">
-              <option value="T1">T1</option>
-              <option value="T2">T2</option>
-              <option value="T3">T3</option>
-              <option value="T3">T4</option>
-              <option value="T3">T5</option>
-              <option value="T3">T6</option>
-              <option value="PVT">PVT</option>
-              <option value="量產抽檢">量產抽檢</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">日期 *</label>
-            <input type="date" id="recDate" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">判定結果 *</label>
-            <select id="recStatus" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 bg-white">
-              <option value="OK">OK (合格)</option>
-              <option value="NG">NG (異常)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-800">生產參數數值</span>
-            <span id="modalMatHintBadge" class="text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full"></span>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">射出溫度 (°C) *</label>
-              <input type="number" step="0.1" id="recInjTemp" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 bg-white" />
-              <span id="hintInjTemp" class="text-[11px] text-slate-500 block mt-0.5"></span>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">射出時間 (hr) *</label>
-              <input type="number" step="0.1" id="recInjTime" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 bg-white" />
-              <span id="hintInjTime" class="text-[11px] text-slate-500 block mt-0.5"></span>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">成型溫度 (°C) *</label>
-              <input type="number" step="0.1" id="recMeltTemp" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 bg-white" />
-              <span id="hintMeltTemp" class="text-[11px] text-slate-500 block mt-0.5"></span>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">模溫 (°C) *</label>
-              <input type="number" step="0.1" id="recMoldTemp" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 bg-white" />
-              <span id="hintMoldTemp" class="text-[11px] text-slate-500 block mt-0.5"></span>
-            </div>
-          </div>
-        </div>
-
+      <form id="recordForm" onsubmit="saveRecord(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <input type="hidden" id="recId" />
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">備註 / 異常現象描述</label>
-          <textarea id="recNote" rows="2" placeholder="例如：外觀出現縮水、銀紋或毛邊..." class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500"></textarea>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">料號</label>
+          <input id="recPartCode" required class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="例如 A-101" />
         </div>
-
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-          <button type="button" onclick="closeModal('recordModal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">取消</button>
-          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">儲存紀錄</button>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">零件名稱</label>
+          <input id="recPartName" required class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="例如 前飾蓋" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">供應商</label>
+          <input id="recSupplier" required class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="例如 友秀" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">材質（可自行輸入或選取）</label>
+          <input id="recMaterial" list="materialOptions" required class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="例如 ABS、PP+GF30" />
+          <datalist id="materialOptions"></datalist>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">試模階段（可自行輸入或選取）</label>
+          <input id="recStage" list="stageOptions" required class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="例如 T1、T4、量產" />
+          <datalist id="stageOptions">
+            <option value="T1"></option>
+            <option value="T2"></option>
+            <option value="T3"></option>
+            <option value="PVT"></option>
+          </datalist>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">判定結果</label>
+          <select id="recResult" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            <option value="OK">OK</option>
+            <option value="NG">NG</option>
+            <option value="CONDITIONAL">有條件通過</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">射出壓力 (bar)</label>
+          <input id="recInjTemp" type="number" step="any" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">射出時間 (s)</label>
+          <input id="recInjTime" type="number" step="any" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">料管溫度 (°C)</label>
+          <input id="recMeltTemp" type="number" step="any" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">模具溫度 (°C)</label>
+          <input id="recMoldTemp" type="number" step="any" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">備註</label>
+          <input id="recNote" class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="例如 毛邊、縮水、調整保壓" />
+        </div>
+        <div class="sm:col-span-2 flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeRecordModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold">儲存</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- ========== Modal 2: 材料標準庫 (支援修改與新增/刪除自訂材質) ========== -->
-  <div id="standardsModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl w-full max-w-3xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
-      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
-        <div>
-          <h3 class="font-bold text-base">材料標準庫管理</h3>
-          <p class="text-[11px] text-slate-300">可修改各材質上下限，或新增/刪除自訂材質（自動同步至下拉選單）</p>
-        </div>
-        <button onclick="closeModal('standardsModal')" class="text-slate-300 hover:text-white p-1">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-        </button>
+  <!-- 材料標準庫 Modal -->
+  <div id="standardsModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold">材料標準庫</h2>
+        <button onclick="closeStandardsModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">×</button>
       </div>
-
-      <div class="p-5 overflow-y-auto space-y-6">
-        <!-- 新增材質表單區 -->
-        <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h4 class="font-bold text-sm text-blue-900 flex items-center gap-1.5">
-              <span>＋ 新增材質</span>
-            </h4>
-            <span class="text-[11px] text-blue-700">例如：PA66、PP、PBT、TPU</span>
-          </div>
-          <form id="addMaterialForm" onsubmit="addCustomMaterial(event)" class="space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 items-end">
-              <div class="sm:col-span-5">
-                <label class="block text-xs font-bold text-slate-700 mb-1">新材質名稱 *</label>
-                <input type="text" id="newMatName" required placeholder="例如：PA66"
-                  class="w-full sm:w-56 px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 bg-white" />
-              </div>
-              <div class="bg-white p-2.5 rounded-xl border border-slate-200 sm:col-span-2">
-                <div class="text-[11px] font-bold text-slate-700 mb-1">射出溫度 (°C) *</div>
-                <div class="flex items-center gap-1.5">
-                  <input type="number" step="0.1" id="newMat_injTemp_min" required placeholder="下限" class="w-full px-2 py-1 text-xs rounded-lg border border-slate-300 text-center" />
-                  <span class="text-slate-400 text-xs">~</span>
-                  <input type="number" step="0.1" id="newMat_injTemp_max" required placeholder="上限" class="w-full px-2 py-1 text-xs rounded-lg border border-slate-300 text-center" />
-                </div>
-              </div>
-              <div class="bg-white p-2.5 rounded-xl border border-slate-200 sm:col-span-2">
-                <div class="text-[11px] font-bold text-slate-700 mb-1">射出時間 (hr) *</div>
-                <div class="flex items-center gap-1.5">
-                  <input type="number" step="0.1" id="newMat_injTime_min" required placeholder="下限" class="w-full px-2 py-1 text-xs rounded-lg border border-slate-300 text-center" />
-                  <span class="text-slate-400 text-xs">~</span>
-                  <input type="number" step="0.1" id="newMat_injTime_max" required placeholder="上限" class="w-full px-2 py-1 text-xs rounded-lg border border-slate-300 text-center" />
-                </div>
-              </div>
-              <div class="bg-white p-2.5 rounded-xl border border-slate-200 sm:col-span-2">
-                <div class="text-[11px] font-bold text-slate-700 mb-1">成型溫度 (°C) *</div>
-                <div class="flex items-center gap-1.5">
-                  <input type="number" step="0.1" id="newMat_meltTemp_min" required placeholder="下限" class="w-full px-2 py-1 text-xs rounded-lg border border-slate-300 text-center" />
-                  <span class="text-slate-400 text-xs">~</span>
-                  <input type="number" step="0.1" id="newMat_meltTemp_max" required placeholder="上限" class="w-full px-2 py-1 text-xs rounded-lg border border-slate-300 text-center" />
-                </div>
-              </div>
-              <div class="bg-white p-2.5 rounded-xl border border-slate-200 sm:col-span-2">
-                <div class="text-[11px] font-bold text-slate-700 mb-1">模溫 (°C) *</div>
-                <div class="flex items-center gap-1.5">
-                  <input type="number" step="0.1" id="newMat_moldTemp_min" required placeholder="下限" class="w-full px-2 py-1 text-xs rounded-lg border border-slate-300 text-center" />
-                  <span class="text-slate-400 text-xs">~</span>
-                  <input type="number" step="0.1" id="newMat_moldTemp_max" required placeholder="上限" class="w-full px-2 py-1 text-xs rounded-lg border border-slate-300 text-center" />
-                </div>
-              </div>
-              <div class="sm:col-span-1 flex justify-end">
-                <button type="submit" class="w-full px-3 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
-                  加入標準庫
-                </button>
-              </div>
-            </div>
-          </form>
+      <div id="standardsList" class="space-y-3 text-sm"></div>
+      <div class="flex justify-between items-center pt-2 border-t border-slate-200">
+        <button onclick="addCustomMaterial()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-medium">+ 新增材質</button>
+        <div class="flex gap-2">
+          <button onclick="closeStandardsModal()" class="px-4 py-2 rounded-xl border border-slate-300">關閉</button>
+          <button onclick="saveStandards()" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold">儲存標準</button>
         </div>
-
-        <!-- 現有材質清單編輯 -->
-        <div>
-          <h4 class="font-bold text-sm text-slate-800 mb-3">已建立的材質標準</h4>
-          <div id="standardsListContainer" class="space-y-3"></div>
-        </div>
-      </div>
-
-      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
-        <button onclick="closeModal('standardsModal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-200 transition">關閉</button>
-        <button onclick="saveAllStandards()" class="px-5 py-2 rounded-xl text-sm font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition">儲存標準修改</button>
       </div>
     </div>
   </div>
 
-  <!-- ========== 自訂通知 Toast 與確認對話框 ========== -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white bg-slate-900 border border-slate-700">
-    <span id="toastMsg"></span>
-  </div>
-
-  <div id="confirmModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm border border-slate-200 p-5 space-y-4">
-      <h4 id="confirmTitle" class="font-bold text-slate-900 text-base">確認操作</h4>
-      <p id="confirmMessage" class="text-sm text-slate-600"></p>
-      <div class="flex justify-end gap-2">
-        <button onclick="closeModal('confirmModal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">取消</button>
-        <button id="confirmOkBtn" class="px-4 py-2 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-700 text-white">確定</button>
-      </div>
-    </div>
-  </div>
+  <!-- Toast 提示 -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
 
   <script>
-    // =========================================================================
-    // 1. 常數與預設資料
-    // =========================================================================
-    const STORAGE_KEY = 'sqe_molding_comparator_v2';
-    const BUILTIN_MATERIALS = ['ABS', 'POM', 'PC'];
-
+    const STORAGE_KEY = 'molding_trial_system_v1';
     const PARAM_DEFS = [
-      { key: 'injTemp',  label: '射出溫度', unit: '°C' },
-      { key: 'injTime',  label: '射出時間', unit: 'hr' },
-      { key: 'meltTemp', label: '成型溫度', unit: '°C' },
-      { key: 'moldTemp', label: '模溫',     unit: '°C' }
+      { key: 'injTemp',  label: '射出壓力', unit: 'bar' },
+      { key: 'injTime',  label: '射出時間', unit: 's' },
+      { key: 'meltTemp', label: '料管溫度', unit: '°C' },
+      { key: 'moldTemp', label: '模具溫度', unit: '°C' }
     ];
 
     const DEFAULT_STANDARDS = {
       ABS: {
-        injTemp:  { min: 80,  max: 100 },
-        injTime:  { min: 2,   max: 4 },
-        meltTemp: { min: 180, max: 270 },
+        injTemp:  { min: 80,  max: 140 },
+        injTime:  { min: 1.5, max: 4.5 },
+        meltTemp: { min: 200, max: 250 },
         moldTemp: { min: 40,  max: 80 }
-      },
-      POM: {
-        injTemp:  { min: 80,  max: 90 },
-        injTime:  { min: 3,   max: 4 },
-        meltTemp: { min: 175, max: 210 },
-        moldTemp: { min: 60,  max: 100 }
       },
       PC: {
         injTemp:  { min: 120, max: 125 },
@@ -411,814 +210,391 @@
       }
     };
 
-    // 預設範例資料（扁平紀錄清單，渲染時依料號分組）
     const DEFAULT_RECORDS = [
-      // A-101 | 外殼上蓋 | 宏達精密 | ABS
-      {
-        id: 'rec-a101-1',
-        partCode: 'A-101',
-        partName: '外殼上蓋',
-        supplier: '宏達精密',
-        material: 'ABS',
-        stage: 'T1',
-        date: '2026-12-01',
-        status: 'OK',
-        injTemp: 88,
-        injTime: 3.0,
-        meltTemp: 210,
-        moldTemp: 60,
-        note: '外觀與組裝尺寸皆合格。'
-      },
-      {
-        id: 'rec-a101-2',
-        partCode: 'A-101',
-        partName: '外殼上蓋',
-        supplier: '宏達精密',
-        material: 'ABS',
-        stage: 'T2',
-        date: '2026-12-05',
-        status: 'OK',
-        injTemp: 90,
-        injTime: 3.0,
-        meltTemp: 215,
-        moldTemp: 62,
-        note: '結合線改善明顯，判定 OK。'
-      },
-      {
-        id: 'rec-a101-3',
-        partCode: 'A-101',
-        partName: '外殼上蓋',
-        supplier: '宏達精密',
-        material: 'ABS',
-        stage: 'T3',
-        date: '2026-12-10',
-        status: 'OK',
-        injTemp: 92,
-        injTime: 3.0,
-        meltTemp: 212,
-        moldTemp: 60,
-        note: '試模穩定，確認進入 PVT。'
-      },
-      {
-        id: 'rec-a101-4',
-        partCode: 'A-101',
-        partName: '外殼上蓋',
-        supplier: '宏達精密',
-        material: 'ABS',
-        stage: 'PVT',
-        date: '2026-12-18',
-        status: 'NG',
-        injTemp: 106,   // 超出 ABS 上限 100°C (紅燈)
-        injTime: 1.5,   // 低於 ABS 下限 2hr (紅燈)
-        meltTemp: 245,  // 標準內 (180~270)，但較前三次平均 (212.3) 高出約 +15.4% (黃燈)
-        moldTemp: 61,   // 正常
-        note: '表面出現銀紋與縮水，懷疑射出溫度過高且時間不足。'
-      },
-      // P-205 | 齒輪軸承座 | 永信塑膠 | POM
-      {
-        id: 'rec-p205-1',
-        partCode: 'P-205',
-        partName: '齒輪軸承座',
-        supplier: '永信塑膠',
-        material: 'POM',
-        stage: 'T1',
-        date: '2026-12-03',
-        status: 'OK',
-        injTemp: 84,
-        injTime: 3.5,
-        meltTemp: 190,
-        moldTemp: 80,
-        note: '齒輪傳動順暢，無毛邊。'
-      },
-      {
-        id: 'rec-p205-2',
-        partCode: 'P-205',
-        partName: '齒輪軸承座',
-        supplier: '永信塑膠',
-        material: 'POM',
-        stage: 'T2',
-        date: '2026-12-12',
-        status: 'OK',
-        injTemp: 85,
-        injTime: 3.5,
-        meltTemp: 192,
-        moldTemp: 82,
-        note: '尺寸穩定，待排定 T3。'
-      },
-      // 43-222-333-000 | p-knckle | 友秀 | POM
-      {
-        id: 'rec-43222-1',
-        partCode: '43-222-333-000',
-        partName: 'p-knckle',
-        supplier: '友秀',
-        material: 'POM',
-        stage: 'T1',
-        date: '2026-12-15',
-        status: 'OK',
-        injTemp: 85,
-        injTime: 3.5,
-        meltTemp: 195,
-        moldTemp: 80,
-        note: '首次試模正常，持續追蹤後續試模數值。'
-      }
+      { id: 'r1', partCode: 'A-101', partName: '前飾蓋', supplier: '友秀', material: 'ABS', stage: 'T1', result: 'OK', injTemp: 110, injTime: 2.8, meltTemp: 225, moldTemp: 60, note: '首件 OK' },
+      { id: 'r2', partCode: 'A-101', partName: '前飾蓋', supplier: '友秀', material: 'ABS', stage: 'T2', result: 'OK', injTemp: 115, injTime: 3.0, meltTemp: 230, moldTemp: 62, note: '微調保壓' },
+      { id: 'r3', partCode: 'A-101', partName: '前飾蓋', supplier: '友秀', material: 'ABS', stage: 'PVT', result: 'CONDITIONAL', injTemp: 148, injTime: 3.1, meltTemp: 232, moldTemp: 62, note: '射壓偏高需確認' }
     ];
 
     let appState = {
       standards: JSON.parse(JSON.stringify(DEFAULT_STANDARDS)),
       records: JSON.parse(JSON.stringify(DEFAULT_RECORDS)),
       selectedPartCode: 'A-101',
-      materialFilter: 'ALL'
+      materialFilter: 'ALL',
+      ignoreStandards: false
     };
 
-    // =========================================================================
-    // 2. LocalStorage 與資料分組工具
-    // =========================================================================
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.standards && Array.isArray(parsed.records)) {
-            appState = parsed;
-          }
-        }
-      } catch (e) {
-        console.error('讀取 localStorage 失敗', e);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        appState.standards = { ...JSON.parse(JSON.stringify(DEFAULT_STANDARDS)), ...(parsed.standards || {}) };
+        if (Array.isArray(parsed.records) && parsed.records.length) appState.records = parsed.records;
+        if (parsed.selectedPartCode) appState.selectedPartCode = parsed.selectedPartCode;
+        if (parsed.materialFilter) appState.materialFilter = parsed.materialFilter;
+        appState.ignoreStandards = Boolean(parsed.ignoreStandards);
+      } catch (err) {
+        console.warn('讀取本機資料失敗，使用預設值：', err);
       }
     }
 
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      } catch (e) {
-        console.error('儲存 localStorage 失敗', e);
+      } catch (err) {
+        showToast('儲存本機資料失敗');
       }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    function toggleIgnoreStandards(checked) {
+      appState.ignoreStandards = Boolean(checked);
+      saveState();
+      renderAll();
+      showToast(appState.ignoreStandards ? '已切換為「僅記錄材質」（不套用標準上下限）' : '已恢復標準上下限比對');
+    }
+
+    function getAllMaterials() {
+      const set = new Set(Object.keys(appState.standards));
+      appState.records.forEach(r => { if (r.material) set.add(r.material); });
+      return Array.from(set);
     }
 
     function getGroupedParts() {
+      const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
       const map = new Map();
-      const stageOrder = { T1: 1, T2: 2, T3: 3, PVT: 4, '量產抽檢': 5 };
-
-      appState.records.forEach(rec => {
-        if (!map.has(rec.partCode)) {
-          map.set(rec.partCode, {
-            partCode: rec.partCode,
-            partName: rec.partName || '',
-            supplier: rec.supplier,
-            material: rec.material,
-            records: []
-          });
+      for (const r of appState.records) {
+        if (appState.materialFilter !== 'ALL' && r.material !== appState.materialFilter) continue;
+        const hay = `${r.partCode} ${r.partName} ${r.supplier} ${r.material} ${r.stage}`.toLowerCase();
+        if (q && !hay.includes(q)) continue;
+        if (!map.has(r.partCode)) {
+          map.set(r.partCode, { partCode: r.partCode, partName: r.partName, supplier: r.supplier, material: r.material, records: [] });
         }
-        const group = map.get(rec.partCode);
-        // 以最新一筆更新零件名稱 / 供應商 / 材質顯示
-        if (rec.partName) group.partName = rec.partName;
-        if (rec.supplier) group.supplier = rec.supplier;
-        if (rec.material) group.material = rec.material;
-        group.records.push(rec);
-      });
-
-      const list = Array.from(map.values());
-      list.forEach(g => {
-        g.records.sort((a, b) => {
-          const d = a.date.localeCompare(b.date);
-          if (d !== 0) return d;
-          return (stageOrder[a.stage] || 99) - (stageOrder[b.stage] || 99);
-        });
-      });
-      return list;
-    }
-
-    // =========================================================================
-    // 3. 主畫面渲染
-    // =========================================================================
-    function renderAll() {
-      const groups = getGroupedParts();
-      if (!groups.some(g => g.partCode === appState.selectedPartCode)) {
-        appState.selectedPartCode = groups[0]?.partCode || null;
+        map.get(r.partCode).records.push(r);
       }
-      renderMaterialFilterChips();
-      renderPartList(groups);
-      renderSelectedPart(groups);
+      const order = { T1: 1, T2: 2, T3: 3, PVT: 4 };
+      return Array.from(map.values()).map(g => {
+        g.records.sort((a, b) => (order[a.stage] || 99) - (order[b.stage] || 99));
+        return g;
+      });
     }
 
-    function renderMaterialFilterChips() {
-      const container = document.getElementById('materialFilterChips');
-      const mats = ['ALL', ...Object.keys(appState.standards)];
-      container.innerHTML = mats.map(m => {
+    function renderMaterialChips() {
+      const mats = ['ALL', ...getAllMaterials()];
+      const wrap = document.getElementById('materialChips');
+      wrap.innerHTML = mats.map(m => {
         const active = appState.materialFilter === m;
-        return `
-          <button onclick="setMaterialFilter('${escapeAttr(m)}')"
-            class="px-2.5 py-1 rounded-full text-xs font-semibold transition border ${
-              active
-                ? 'bg-slate-900 text-white border-slate-900'
-                : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
-            }">
-            ${m === 'ALL' ? '全部' : escapeHtml(m)}
-          </button>
-        `;
+        return `<button onclick="setMaterialFilter('${escapeHtml(m)}')" class="px-2.5 py-1 rounded-lg text-xs font-medium border transition ${active ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">${m === 'ALL' ? '全部材質' : escapeHtml(m)}</button>`;
       }).join('');
     }
 
-    function setMaterialFilter(mat) {
-      appState.materialFilter = mat;
+    function setMaterialFilter(m) {
+      appState.materialFilter = m;
       saveState();
       renderAll();
     }
 
-    function renderPartList(groups = getGroupedParts()) {
-      const container = document.getElementById('partListContainer');
-      const keyword = (document.getElementById('searchInput').value || '').trim().toLowerCase();
-
-      const filtered = groups.filter(g => {
-        const matchMat = appState.materialFilter === 'ALL' || g.material === appState.materialFilter;
-        const matchKey = !keyword ||
-          g.partCode.toLowerCase().includes(keyword) ||
-          g.partName.toLowerCase().includes(keyword) ||
-          g.supplier.toLowerCase().includes(keyword) ||
-          g.material.toLowerCase().includes(keyword);
-        return matchMat && matchKey;
-      });
-
-      if (filtered.length === 0) {
-        container.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">找不到符合條件的料號</div>`;
+    function renderPartList(groups) {
+      const list = document.getElementById('partList');
+      if (!groups.length) {
+        list.innerHTML = `<div class="text-center text-slate-400 text-sm py-10">找不到符合的試模紀錄</div>`;
         return;
       }
-
-      container.innerHTML = filtered.map(g => {
-        const isSelected = g.partCode === appState.selectedPartCode;
-        const latestRec = g.records[g.records.length - 1];
-        const latestStatus = latestRec ? latestRec.status : 'OK';
-
+      list.innerHTML = groups.map(g => {
+        const active = g.partCode === appState.selectedPartCode;
         return `
-          <button onclick="selectPart('${escapeAttr(g.partCode)}')"
-            class="w-full text-left p-3 rounded-xl border transition flex flex-col gap-1.5 ${
-              isSelected
-                ? 'bg-blue-50/90 border-blue-500 ring-1 ring-blue-500/30 shadow-sm'
-                : 'bg-white border-slate-200 hover:bg-slate-50 hover:border-slate-300'
-            }">
+          <button onclick="selectPart('${escapeHtml(g.partCode)}')" class="w-full text-left p-3 rounded-xl border transition ${active ? 'bg-blue-50 border-blue-500' : 'bg-white border-slate-200 hover:bg-slate-50'}">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-sm text-slate-900 truncate">${escapeHtml(g.partCode)}</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700 shrink-0">${escapeHtml(g.material)}</span>
+              <span class="font-bold text-sm text-slate-900">${escapeHtml(g.partCode)}</span>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">${escapeHtml(g.material)}</span>
             </div>
-            <div class="text-xs font-medium text-slate-700 truncate">
-              ${g.partName ? escapeHtml(g.partName) : '<span class="text-slate-400 italic">未填零件名</span>'}
-            </div>
-            <div class="flex items-center justify-between text-[11px] gap-2">
-              <span class="text-slate-500 truncate">${escapeHtml(g.supplier)} · ${g.records.length} 筆</span>
-              <span class="font-bold px-1.5 py-0.5 rounded shrink-0 ${
-                latestStatus === 'NG'
-                  ? 'bg-rose-100 text-rose-700 border border-rose-200'
-                  : 'bg-emerald-100 text-emerald-700 border border-emerald-200'
-              }">
-                ${latestRec ? `${escapeHtml(latestRec.stage)} ${latestStatus}` : '無紀錄'}
-              </span>
-            </div>
+            <div class="text-xs text-slate-600 mt-1">${escapeHtml(g.partName)}・${escapeHtml(g.supplier)}</div>
+            <div class="text-[11px] text-slate-400 mt-1">階段：${g.records.map(r => escapeHtml(r.stage)).join(' → ')}</div>
           </button>
         `;
       }).join('');
     }
 
-    function selectPart(partCode) {
-      appState.selectedPartCode = partCode;
+    function selectPart(code) {
+      appState.selectedPartCode = code;
       saveState();
-      renderPartList();
-      renderSelectedPart();
+      renderAll();
     }
 
-    function renderSelectedPart(groups = getGroupedParts()) {
-      const group = groups.find(g => g.partCode === appState.selectedPartCode) || null;
-      const header = document.getElementById('selectedPartHeader');
-      const table = document.getElementById('comparisonTable');
-      const summary = document.getElementById('analysisSummaryCard');
-      const sidebarBadge = document.getElementById('sidebarMatBadge');
-      const sidebarSpecs = document.getElementById('sidebarMatSpecs');
+    function renderSelectedPart(groups) {
+      const group = groups.find(g => g.partCode === appState.selectedPartCode) || groups[0];
+      const header = document.getElementById('partHeader');
+      const head = document.getElementById('matrixHead');
+      const body = document.getElementById('matrixBody');
+      const sidebarBadge = document.getElementById('sidebarBadge');
+      const sidebarSpecs = document.getElementById('sidebarSpecs');
+      const ignoreStd = Boolean(appState.ignoreStandards);
 
       if (!group) {
-        header.innerHTML = `<div class="text-slate-500 text-sm">目前沒有試模紀錄，請點選左側「＋ 新增紀錄」。</div>`;
-        table.innerHTML = '';
-        summary.innerHTML = '';
-        sidebarBadge.textContent = '--';
-        sidebarSpecs.innerHTML = '';
+        header.innerHTML = `<div class="text-slate-500">尚無試模資料，請點右上角「+ 新增試模紀錄」。</div>`;
+        head.innerHTML = '';
+        body.innerHTML = '';
         return;
       }
 
-      const spec = appState.standards[group.material] || DEFAULT_STANDARDS.ABS;
+      const hasStandard = Boolean(appState.standards[group.material]);
+      const spec = appState.standards[group.material] || null;
+      const skipCheck = ignoreStd || !hasStandard;
 
-      // 更新左側標準小卡
       sidebarBadge.textContent = group.material;
-      sidebarSpecs.innerHTML = PARAM_DEFS.map(pd => `
-        <div class="flex items-center justify-between border-b border-slate-700/70 pb-1 last:border-0">
-          <span class="text-slate-300">${pd.label}</span>
-          <span class="font-semibold text-white">${spec[pd.key].min}~${spec[pd.key].max} ${pd.unit}</span>
-        </div>
-      `).join('');
+      sidebarSpecs.innerHTML = ignoreStd
+        ? `<div class="text-slate-300">目前為「僅記錄材質」模式，不套用上下限紅燈判定。</div>`
+        : !hasStandard
+          ? `<div class="text-slate-300">自訂材質「${escapeHtml(group.material)}」尚未設定標準上下限（僅記錄數值）。</div>`
+          : PARAM_DEFS.map(pd => `
+              <div class="flex items-center justify-between border-b border-slate-700/70 pb-1 last:border-0">
+                <span class="text-slate-300">${pd.label}</span>
+                <span class="font-semibold text-white">${spec[pd.key].min}~${spec[pd.key].max} ${pd.unit}</span>
+              </div>
+            `).join('');
 
-      const latestRec = group.records[group.records.length - 1];
-      const okCount = group.records.filter(r => r.status === 'OK').length;
-      const ngCount = group.records.filter(r => r.status === 'NG').length;
-
-      // 右側標題卡
       header.innerHTML = `
-        <div class="flex items-start gap-4 min-w-0">
-          <div class="w-12 h-12 rounded-xl bg-slate-900 text-white flex flex-col items-center justify-center shrink-0 shadow-sm">
-            <span class="text-[10px] text-slate-300 leading-none">材質</span>
-            <span class="text-xs font-black tracking-wide mt-0.5 truncate max-w-[44px]">${escapeHtml(group.material)}</span>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-xl font-extrabold text-slate-900">${escapeHtml(group.partCode)} — ${escapeHtml(group.partName)}</h2>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800">${escapeHtml(group.material)}</span>
+            ${ignoreStd ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">僅記錄材質（已停用標準比對）</span>` : (!hasStandard ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">未設定標準（僅記錄）</span>` : '')}
           </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
-              <h2 class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
-                ${escapeHtml(group.partCode)}
-                ${group.partName ? `<span class="text-slate-400 font-normal mx-1">｜</span>${escapeHtml(group.partName)}` : ''}
-              </h2>
-              <span class="text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-lg border border-slate-200">
-                供應商：${escapeHtml(group.supplier)}
-              </span>
-              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${
-                latestRec?.status === 'NG' ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'
-              }">
-                最新：${latestRec ? `${escapeHtml(latestRec.stage)} ${latestRec.status}` : '--'}
-              </span>
-            </div>
-            <p class="text-xs text-slate-500 mt-1.5">
-              共 <strong class="text-slate-700">${group.records.length}</strong> 筆紀錄（OK: <span class="text-emerald-600 font-bold">${okCount}</span> / NG: <span class="text-rose-600 font-bold">${ngCount}</span>）
-            </p>
-          </div>
+          <p class="text-sm text-slate-500 mt-1">供應商：${escapeHtml(group.supplier)}・共 ${group.records.length} 個試模階段</p>
         </div>
       `;
 
-      // 計算分析基準（優先取 NG 之前的 OK 紀錄；若全部 OK 則取最後一筆之前的 OK 紀錄）
-      const targetRec = [...group.records].reverse().find(r => r.status === 'NG') || latestRec;
-      const baselineRecords = group.records.filter(r => r.id !== targetRec?.id && r.status === 'OK');
-
-      const baselineAvg = {};
-      PARAM_DEFS.forEach(pd => {
-        if (baselineRecords.length > 0) {
-          const sum = baselineRecords.reduce((acc, r) => acc + Number(r[pd.key]), 0);
-          baselineAvg[pd.key] = sum / baselineRecords.length;
-        } else {
-          baselineAvg[pd.key] = null;
-        }
-      });
-
-      // 表頭
-      const thead = `
-        <thead>
-          <tr class="bg-slate-800 text-white text-xs sm:text-sm">
-            <th class="py-3.5 px-4 font-bold border-r border-slate-700 w-36 sticky left-0 bg-slate-800 z-10">生產參數</th>
-            <th class="py-3.5 px-3 font-bold border-r border-slate-700 w-32 text-center bg-slate-850">
-              ${escapeHtml(group.material)} 標準範圍
+      head.innerHTML = `
+        <tr class="bg-slate-800 text-white text-xs sm:text-sm">
+          <th class="py-3.5 px-4 font-bold border-r border-slate-700 w-36">生產參數</th>
+          <th class="py-3.5 px-3 font-bold border-r border-slate-700 w-36 text-center bg-slate-850">${skipCheck ? '標準比對（無）' : `${escapeHtml(group.material)} 標準範圍`}</th>
+          ${group.records.map(r => `
+            <th class="py-3 px-3 font-bold border-r border-slate-700 text-center min-w-[140px]">
+              <div>${escapeHtml(r.stage)}</div>
+              <div class="text-[11px] font-normal text-slate-300 mt-0.5">${escapeHtml(r.result)}</div>
+              <div class="mt-1.5 flex justify-center gap-2 text-[11px]">
+                <button onclick="editRecord('${r.id}')" class="underline text-blue-300 hover:text-white">編輯</button>
+                <button onclick="deleteRecord('${r.id}')" class="underline text-rose-300 hover:text-white">刪除</button>
+              </div>
             </th>
-            ${group.records.map(rec => `
-              <th class="py-3 px-3 font-bold border-r border-slate-700 last:border-r-0 text-center min-w-[140px]">
-                <div class="flex flex-col items-center gap-1">
-                  <div class="flex items-center gap-1.5">
-                    <span class="${rec.status === 'NG' ? 'text-rose-300' : 'text-white'}">${escapeHtml(rec.stage)}</span>
-                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                      rec.status === 'OK'
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
-                        : 'bg-rose-500/30 text-rose-200 border border-rose-400/60'
-                    }">${rec.status}</span>
-                  </div>
-                  <span class="text-[11px] font-normal text-slate-300">${escapeHtml(rec.date)}</span>
-                  <button onclick="deleteRecord('${escapeAttr(rec.id)}')" class="text-[10px] font-normal text-slate-400 hover:text-rose-300 underline transition">
-                    刪除此筆
-                  </button>
-                </div>
-              </th>
-            `).join('')}
-          </tr>
-        </thead>
+          `).join('')}
+        </tr>
       `;
 
-      // 內容列
-      const targetOutItems = [];
-      const targetDriftItems = [];
-
-      const tbodyRows = PARAM_DEFS.map(pd => {
-        const range = spec[pd.key];
-        const avg = baselineAvg[pd.key];
-
+      const okRecords = group.records.filter(r => r.result === 'OK');
+      body.innerHTML = PARAM_DEFS.map(pd => {
+        const range = spec ? spec[pd.key] : null;
+        const avgOk = okRecords.length ? okRecords.reduce((s, r) => s + Number(r[pd.key] || 0), 0) / okRecords.length : null;
         return `
-          <tr class="border-b border-slate-200 hover:bg-slate-50/70 transition">
-            <td class="py-4 px-4 font-bold text-slate-800 border-r border-slate-200 sticky left-0 bg-white z-10">
-              <div>${pd.label}</div>
-              <div class="text-[11px] font-normal text-slate-400 mt-0.5">單位：${pd.unit}</div>
+          <tr class="border-b border-slate-200 text-sm">
+            <td class="py-3.5 px-4 font-semibold text-slate-800 bg-slate-50 border-r border-slate-200">${pd.label} <span class="text-xs text-slate-400">(${pd.unit})</span></td>
+            <td class="py-3.5 px-3 text-center text-slate-600 bg-slate-50 border-r border-slate-200">
+              ${skipCheck ? `<span class="text-xs text-slate-400">${ignoreStd ? '僅記錄材質' : '未設定'}</span>` : `${range.min} ~ ${range.max} ${pd.unit}`}
             </td>
-            <td class="py-4 px-3 text-center font-semibold text-slate-700 bg-slate-50 border-r border-slate-200">
-              <span class="inline-block px-2 py-1 rounded-md bg-white border border-slate-300 text-xs whitespace-nowrap">
-                ${range.min} ~ ${range.max} ${pd.unit}
-              </span>
-            </td>
-            ${group.records.map(rec => {
-              const val = Number(rec[pd.key]);
-              const isHigh = val > range.max;
-              const isLow = val < range.min;
-              const isOut = isHigh || isLow;
-
-              // 與前幾次 OK 平均比較
-              const otherOk = group.records.filter(r => r.id !== rec.id && r.status === 'OK');
-              let isDrift = false;
-              let diffPct = 0;
-              let refAvg = null;
-              if (!isOut && otherOk.length > 0 && rec.id === targetRec?.id) {
-                refAvg = otherOk.reduce((acc, r) => acc + Number(r[pd.key]), 0) / otherOk.length;
-                if (refAvg !== 0) {
-                  diffPct = ((val - refAvg) / refAvg) * 100;
-                  if (Math.abs(diffPct) > 10) isDrift = true;
-                }
-              }
-
-              if (rec.id === targetRec?.id) {
-                if (isOut) {
-                  targetOutItems.push(`${pd.label} ${val}${pd.unit}（${isHigh ? '高於上限 ' + range.max : '低於下限 ' + range.min}${pd.unit}）`);
-                } else if (isDrift) {
-                  targetDriftItems.push(`${pd.label} ${val}${pd.unit}（與前次 OK 平均 ${refAvg.toFixed(1)}${pd.unit} 差異 ${diffPct > 0 ? '+' : ''}${diffPct.toFixed(1)}%）`);
-                }
-              }
-
-              let cellStyle = 'text-slate-900';
-              let badge = '';
-              if (isOut) {
-                cellStyle = 'bg-rose-50 text-rose-800';
-                badge = `<div class="mt-1 inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 bg-rose-100 border border-rose-300 px-2 py-0.5 rounded-full">⚠️ ${isHigh ? '高於上限' : '低於下限'}</div>`;
-              } else if (isDrift) {
-                cellStyle = 'bg-amber-50 text-amber-900';
-                badge = `<div class="mt-1 inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full">⚡ 偏離 ${diffPct > 0 ? '+' : ''}${diffPct.toFixed(1)}%</div>`;
-              }
-
+            ${group.records.map(r => {
+              const val = Number(r[pd.key]);
+              const isOut = !skipCheck && (val > range.max || val < range.min);
+              const drift = avgOk && Math.abs(val - avgOk) / avgOk > 0.1;
               return `
-                <td class="py-4 px-3 text-center border-r border-slate-200 last:border-r-0 ${cellStyle}">
-                  <div class="text-base sm:text-lg font-black tabular-nums">${val} <span class="text-xs font-medium opacity-75">${pd.unit}</span></div>
-                  ${badge}
+                <td class="py-3.5 px-3 text-center border-r border-slate-200 ${isOut ? 'bg-rose-50 text-rose-700 font-bold' : 'text-slate-800'}">
+                  <div>${val}</div>
+                  ${drift ? `<div class="text-[10px] text-amber-600 font-semibold mt-0.5">偏離 OK 均 >10%</div>` : ''}
                 </td>
               `;
             }).join('')}
           </tr>
         `;
-      }).join('');
-
-      // 備註列
-      const noteRow = `
-        <tr class="bg-slate-50/70">
-          <td class="py-3 px-4 font-bold text-xs text-slate-600 border-r border-slate-200 sticky left-0 bg-slate-50 z-10">現場備註</td>
-          <td class="py-3 px-3 text-center text-[11px] text-slate-400 border-r border-slate-200">--</td>
-          ${group.records.map(rec => `
-            <td class="py-3 px-3 text-xs text-slate-700 border-r border-slate-200 last:border-r-0 align-top">
-              ${rec.note ? escapeHtml(rec.note) : '<span class="text-slate-400 italic">無備註</span>'}
-            </td>
-          `).join('')}
+      }).join('') + `
+        <tr class="bg-slate-50 text-xs text-slate-600">
+          <td class="py-3 px-4 font-semibold border-r border-slate-200">備註</td>
+          <td class="py-3 px-3 text-center border-r border-slate-200">-</td>
+          ${group.records.map(r => `<td class="py-3 px-3 border-r border-slate-200">${escapeHtml(r.note || '-')}</td>`).join('')}
         </tr>
       `;
-
-      table.innerHTML = `${thead}<tbody>${tbodyRows}${noteRow}</tbody>`;
-
-      // 自動生成白話「異常分析摘要」
-      if (!targetRec) {
-        summary.innerHTML = '';
-        return;
-      }
-
-      if (targetOutItems.length > 0 || targetDriftItems.length > 0) {
-        summary.className = 'rounded-2xl shadow-sm border border-rose-300 bg-rose-50 p-5';
-        summary.innerHTML = `
-          <div class="flex items-start gap-3">
-            <div class="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 font-bold shadow-sm">⚠️</div>
-            <div class="space-y-1.5 flex-1">
-              <h3 class="text-base font-bold text-rose-900">
-                異常分析摘要（針對 <span class="underline">${escapeHtml(targetRec.stage)} / ${escapeHtml(targetRec.date)} / ${targetRec.status}</span>）
-              </h3>
-              ${targetOutItems.length > 0 ? `
-                <p class="text-sm text-rose-800 font-medium">
-                  • <strong>超出標準範圍 (${targetOutItems.length} 項)：</strong>${targetOutItems.join('；')}。
-                </p>
-              ` : ''}
-              ${targetDriftItems.length > 0 ? `
-                <p class="text-sm text-amber-900 font-medium">
-                  • <strong>明顯漂移提醒 (${targetDriftItems.length} 項)：</strong>${targetDriftItems.join('；')}。
-                </p>
-              ` : ''}
-              <p class="text-xs text-rose-700/80 pt-1">
-                建議現場品保優先請供應商（${escapeHtml(group.supplier)}）確認上述參數是否偏離原核准的試模條件。
-              </p>
-            </div>
-          </div>
-        `;
-      } else {
-        summary.className = 'rounded-2xl shadow-sm border border-emerald-300 bg-emerald-50 p-5';
-        summary.innerHTML = `
-          <div class="flex items-start gap-3">
-            <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 font-bold shadow-sm">✓</div>
-            <div>
-              <h3 class="text-base font-bold text-emerald-900">
-                異常分析摘要：${escapeHtml(targetRec.stage)} 所有參數皆符合標準
-              </h3>
-              <p class="text-sm text-emerald-800 mt-1">
-                目前 4 項參數均落在 ${escapeHtml(group.material)} 規範範圍內，且未與前幾次 OK 平均值產生超過 10% 的顯著偏移。
-              </p>
-            </div>
-          </div>
-        `;
-      }
     }
 
-    // =========================================================================
-    // 4. 新增 / 刪除試模紀錄
-    // =========================================================================
-    function populateMaterialSelect(selectedVal) {
-      const sel = document.getElementById('recMaterial');
-      const mats = Object.keys(appState.standards);
-      sel.innerHTML = mats.map(m => `<option value="${escapeAttr(m)}">${escapeHtml(m)}</option>`).join('');
-      if (selectedVal && mats.includes(selectedVal)) {
-        sel.value = selectedVal;
-      }
-      updateRecordModalHints();
+    function openRecordModal(record = null) {
+      const matList = document.getElementById('materialOptions');
+      matList.innerHTML = getAllMaterials().map(m => `<option value="${escapeHtml(m)}"></option>`).join('');
+
+      document.getElementById('recordModalTitle').textContent = record ? '編輯試模紀錄' : '新增試模紀錄';
+      document.getElementById('recId').value = record?.id || '';
+      document.getElementById('recPartCode').value = record?.partCode || '';
+      document.getElementById('recPartName').value = record?.partName || '';
+      document.getElementById('recSupplier').value = record?.supplier || '';
+      document.getElementById('recMaterial').value = record?.material || 'ABS';
+      document.getElementById('recStage').value = record?.stage || 'T1';
+      document.getElementById('recResult').value = record?.result || 'OK';
+      document.getElementById('recInjTemp').value = record?.injTemp ?? '';
+      document.getElementById('recInjTime').value = record?.injTime ?? '';
+      document.getElementById('recMeltTemp').value = record?.meltTemp ?? '';
+      document.getElementById('recMoldTemp').value = record?.moldTemp ?? '';
+      document.getElementById('recNote').value = record?.note || '';
+      const m = document.getElementById('recordModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
     }
 
-    function updateRecordModalHints() {
-      const mat = document.getElementById('recMaterial').value;
-      const spec = appState.standards[mat];
-      if (!spec) return;
-      document.getElementById('modalMatHintBadge').textContent = `${mat} 標準提示`;
-      document.getElementById('hintInjTemp').textContent  = `標準：${spec.injTemp.min} ~ ${spec.injTemp.max} °C`;
-      document.getElementById('hintInjTime').textContent  = `標準：${spec.injTime.min} ~ ${spec.injTime.max} hr`;
-      document.getElementById('hintMeltTemp').textContent = `標準：${spec.meltTemp.min} ~ ${spec.meltTemp.max} °C`;
-      document.getElementById('hintMoldTemp').textContent = `標準：${spec.moldTemp.min} ~ ${spec.moldTemp.max} °C`;
-    }
-
-    function openRecordModal() {
-      document.getElementById('recordForm').reset();
-      document.getElementById('recDate').value = new Date().toISOString().split('T')[0];
-      populateMaterialSelect(Object.keys(appState.standards)[0]);
-      openModal('recordModal');
-    }
-
-    function openRecordModalForCurrentPart() {
-      const groups = getGroupedParts();
-      const group = groups.find(g => g.partCode === appState.selectedPartCode);
-      openRecordModal();
-      if (group) {
-        document.getElementById('recPartCode').value = group.partCode;
-        document.getElementById('recPartName').value = group.partName;
-        document.getElementById('recSupplier').value = group.supplier;
-        populateMaterialSelect(group.material);
-      }
+    function closeRecordModal() {
+      const m = document.getElementById('recordModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
     }
 
     function saveRecord(e) {
       e.preventDefault();
-      const partCode = document.getElementById('recPartCode').value.trim();
-      const partName = document.getElementById('recPartName').value.trim();
-      const supplier = document.getElementById('recSupplier').value.trim();
-      const material = document.getElementById('recMaterial').value;
-
-      const newRec = {
-        id: 'rec-' + Date.now(),
-        partCode,
-        partName,
-        supplier,
-        material,
-        stage: document.getElementById('recStage').value,
-        date: document.getElementById('recDate').value,
-        status: document.getElementById('recStatus').value,
+      const id = document.getElementById('recId').value || 'r_' + Date.now();
+      const rec = {
+        id,
+        partCode: document.getElementById('recPartCode').value.trim(),
+        partName: document.getElementById('recPartName').value.trim(),
+        supplier: document.getElementById('recSupplier').value.trim(),
+        material: document.getElementById('recMaterial').value.trim(),
+        stage: document.getElementById('recStage').value.trim(),
+        result: document.getElementById('recResult').value,
         injTemp: Number(document.getElementById('recInjTemp').value),
         injTime: Number(document.getElementById('recInjTime').value),
         meltTemp: Number(document.getElementById('recMeltTemp').value),
         moldTemp: Number(document.getElementById('recMoldTemp').value),
         note: document.getElementById('recNote').value.trim()
       };
-
-      appState.records.push(newRec);
-      appState.selectedPartCode = partCode;
-      appState.materialFilter = 'ALL';
+      const idx = appState.records.findIndex(r => r.id === id);
+      if (idx >= 0) appState.records[idx] = rec;
+      else appState.records.push(rec);
+      appState.selectedPartCode = rec.partCode;
       saveState();
-      closeModal('recordModal');
+      closeRecordModal();
       renderAll();
-      showToast(`已新增 ${partCode} (${newRec.stage}) 紀錄`);
+      showToast('已儲存試模紀錄');
     }
 
-    function deleteRecord(recordId) {
-      showConfirm('刪除試模紀錄', '確定要刪除這筆試模紀錄嗎？刪除後將無法復原。', () => {
-        appState.records = appState.records.filter(r => r.id !== recordId);
-        saveState();
-        renderAll();
-        showToast('已刪除該筆紀錄');
-      });
+    function editRecord(id) {
+      const rec = appState.records.find(r => r.id === id);
+      if (rec) openRecordModal(rec);
     }
 
-    // =========================================================================
-    // 5. 材料標準庫管理（修改、＋ 新增材質、刪除自訂材質）
-    // =========================================================================
+    function deleteRecord(id) {
+      appState.records = appState.records.filter(r => r.id !== id);
+      saveState();
+      renderAll();
+      showToast('已刪除紀錄');
+    }
+
     function openStandardsModal() {
-      renderStandardsList();
-      openModal('standardsModal');
-    }
-
-    function renderStandardsList() {
-      const container = document.getElementById('standardsListContainer');
-      const mats = Object.keys(appState.standards);
-
-      container.innerHTML = mats.map(mat => {
-        const spec = appState.standards[mat];
-        const isBuiltin = BUILTIN_MATERIALS.includes(mat);
-        return `
-          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="font-bold text-sm text-slate-900">${escapeHtml(mat)}</span>
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                  isBuiltin ? 'bg-slate-200 text-slate-700' : 'bg-blue-100 text-blue-700'
-                }">${isBuiltin ? '內建材質' : '自訂材質'}</span>
-              </div>
-              ${isBuiltin
-                ? `<span class="text-[11px] text-slate-400">可修改上下限</span>`
-                : `<button type="button" onclick="deleteCustomMaterial('${escapeAttr(mat)}')" class="text-xs font-medium text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200 transition">刪除</button>`
-              }
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-              ${PARAM_DEFS.map(pd => `
-                <div class="bg-white p-2.5 rounded-lg border border-slate-200">
-                  <div class="text-[11px] font-semibold text-slate-600 mb-1">${pd.label} (${pd.unit})</div>
-                  <div class="flex items-center gap-1.5">
-                    <input type="number" step="0.1" id="std_${escapeAttr(mat)}_${pd.key}_min" value="${spec[pd.key].min}"
-                      class="w-full px-1.5 py-1 text-xs rounded border border-slate-300 text-center" />
-                    <span class="text-slate-400 text-xs">~</span>
-                    <input type="number" step="0.1" id="std_${escapeAttr(mat)}_${pd.key}_max" value="${spec[pd.key].max}"
-                      class="w-full px-1.5 py-1 text-xs rounded border border-slate-300 text-center" />
-                  </div>
-                </div>
-              `).join('')}
-            </div>
+      const wrap = document.getElementById('standardsList');
+      wrap.innerHTML = Object.entries(appState.standards).map(([mat, s]) => `
+        <div class="p-3 rounded-xl border border-slate-200 space-y-2" data-mat="${escapeHtml(mat)}">
+          <div class="font-bold text-slate-800">${escapeHtml(mat)}</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            ${PARAM_DEFS.map(pd => `
+              <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">材質 *</label>
+            <input id="recMaterial" list="materialOptions" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 bg-white" placeholder="例如 ABS、PP+GF30" />
+            <datalist id="materialOptions"></datalist>
           </div>
-        `;
-      }).join('');
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">試模階段 *</label>
+            <input id="recStage" list="stageOptions" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 bg-white" placeholder="例如 T1、T4、量產抽檢" />
+            <datalist id="stageOptions">
+              <option value="T1"></option>
+              <option value="T2"></option>
+              <option value="T3"></option>
+              <option value="T4"></option>
+              <option value="T5"></option>
+              <option value="T6"></option>
+              <option value="PVT"></option>
+              <option value="量產抽檢"></option>
+            </datalist>
+          </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+      const m = document.getElementById('standardsModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
     }
 
-    function addCustomMaterial(e) {
-      e.preventDefault();
-      const name = document.getElementById('newMatName').value.trim().toUpperCase();
+    function closeStandardsModal() {
+      const m = document.getElementById('standardsModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function addCustomMaterial() {
+      const name = prompt('請輸入新材質名稱（例如 PP、PBT）：')?.trim();
       if (!name) return;
-      if (appState.standards[name]) {
-        showToast(`材質「${name}」已存在，請直接於下方修改。`);
-        return;
-      }
-
-      const newSpec = {};
-      for (const pd of PARAM_DEFS) {
-        const minVal = Number(document.getElementById(`newMat_${pd.key}_min`).value);
-        const maxVal = Number(document.getElementById(`newMat_${pd.key}_max`).value);
-        if (isNaN(minVal) || isNaN(maxVal) || minVal > maxVal) {
-          showToast(`${pd.label} 的下限不能大於上限`);
-          return;
-        }
-        newSpec[pd.key] = { min: minVal, max: maxVal };
-      }
-
-      appState.standards[name] = newSpec;
+      if (appState.standards[name]) return showToast('該材質已存在');
+      appState.standards[name] = JSON.parse(JSON.stringify(DEFAULT_STANDARDS.ABS));
       saveState();
-      document.getElementById('addMaterialForm').reset();
-      renderStandardsList();
-      renderAll();
-      showToast(`已新增材質「${name}」並同步至下拉選單`);
+      openStandardsModal();
+      renderMaterialChips();
     }
 
-    function deleteCustomMaterial(mat) {
-      showConfirm('刪除自訂材質', `確定要刪除自訂材質「${mat}」嗎？`, () => {
-        delete appState.standards[mat];
-        if (appState.materialFilter === mat) appState.materialFilter = 'ALL';
-        saveState();
-        renderStandardsList();
-        renderAll();
-        showToast(`已刪除自訂材質「${mat}」`);
-      });
-    }
-
-    function saveAllStandards() {
-      let hasInvalid = false;
-      Object.keys(appState.standards).forEach(mat => {
+    function saveStandards() {
+      document.querySelectorAll('#standardsList [data-mat]').forEach(box => {
+        const mat = box.getAttribute('data-mat');
+        const next = {};
         PARAM_DEFS.forEach(pd => {
-          const minEl = document.getElementById(`std_${mat}_${pd.key}_min`);
-          const maxEl = document.getElementById(`std_${mat}_${pd.key}_max`);
-          if (!minEl || !maxEl) return;
-          const minVal = Number(minEl.value);
-          const maxVal = Number(maxEl.value);
-          if (!isNaN(minVal) && !isNaN(maxVal) && minVal <= maxVal) {
-            appState.standards[mat][pd.key] = { min: minVal, max: maxVal };
-          } else {
-            hasInvalid = true;
-          }
+          const min = Number(box.querySelector(`[data-k="${pd.key}"][data-b="min"]`).value);
+          const max = Number(box.querySelector(`[data-k="${pd.key}"][data-b="max"]`).value);
+          next[pd.key] = { min, max };
         });
+        appState.standards[mat] = next;
       });
       saveState();
-      closeModal('standardsModal');
+      closeStandardsModal();
       renderAll();
-      showToast(hasInvalid ? '部分範圍無效未更新，其餘已儲存' : '已儲存材料標準庫設定');
+      showToast('已更新材料標準');
     }
 
-    // =========================================================================
-    // 6. 匯出 CSV 與重置範例
-    // =========================================================================
-    function exportToCSV() {
-      const headers = [
-        '料號', '零件名稱', '供應商', '材質', '試模階段', '日期', '判定結果',
-        '射出溫度(°C)', '射出時間(hr)', '成型溫度(°C)', '模溫(°C)', '備註'
-      ];
-      const rows = appState.records.map(r => [
-        `"${(r.partCode || '').replace(/"/g, '""')}"`,
-        `"${(r.partName || '').replace(/"/g, '""')}"`,
-        `"${(r.supplier || '').replace(/"/g, '""')}"`,
-        `"${(r.material || '').replace(/"/g, '""')}"`,
-        r.stage,
-        r.date,
-        r.status,
-        r.injTemp,
-        r.injTime,
-        r.meltTemp,
-        r.moldTemp,
-        `"${(r.note || '').replace(/"/g, '""')}"`
-      ]);
-
-      const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(row => row.join(','))].join('\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    function exportCSV() {
+      const headers = ['料號', '零件名稱', '供應商', '材質', '階段', '判定', '射出壓力', '射出時間', '料管溫度', '模具溫度', '備註'];
+      const rows = appState.records.map(r => [r.partCode, r.partName, r.supplier, r.material, r.stage, r.result, r.injTemp, r.injTime, r.meltTemp, r.moldTemp, r.note || '']);
+      const csv = '\uFEFF' + [headers, ...rows].map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `塑膠射出試模參數紀錄_${new Date().toISOString().split('T')[0]}.csv`;
-      document.body.appendChild(a);
+      a.download = '試模參數紀錄.csv';
       a.click();
-      document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('已匯出 CSV（UTF-8 BOM）');
+      showToast('已匯出 CSV');
     }
 
-    function confirmResetData() {
-      showConfirm('重置為範例資料', '此操作將清除 localStorage 中的所有自訂材質與紀錄，並還原成預設範例，確定要執行嗎？', () => {
-        localStorage.removeItem(STORAGE_KEY);
-        appState = {
-          standards: JSON.parse(JSON.stringify(DEFAULT_STANDARDS)),
-          records: JSON.parse(JSON.stringify(DEFAULT_RECORDS)),
-          selectedPartCode: 'A-101',
-          materialFilter: 'ALL'
-        };
-        saveState();
-        renderAll();
-        showToast('已還原為預設範例與材質庫');
-      });
+    function renderAll() {
+      const groups = getGroupedParts();
+      if (!groups.some(g => g.partCode === appState.selectedPartCode)) {
+        appState.selectedPartCode = groups[0]?.partCode || null;
+      }
+      const toggle = document.getElementById('ignoreStandardsToggle');
+      if (toggle) toggle.checked = Boolean(appState.ignoreStandards);
+      renderMaterialChips();
+      renderPartList(groups);
+      renderSelectedPart(groups);
     }
 
-    // =========================================================================
-    // 7. 通用輔助函式
-    // =========================================================================
-    function openModal(id) {
-      const el = document.getElementById(id);
-      el.classList.remove('hidden');
-      el.classList.add('flex');
-    }
-
-    function closeModal(id) {
-      const el = document.getElementById(id);
-      el.classList.add('hidden');
-      el.classList.remove('flex');
-    }
-
-    let toastTimer = null;
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      document.getElementById('toastMsg').textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
-    }
-
-    function showConfirm(title, message, onOk) {
-      document.getElementById('confirmTitle').textContent = title;
-      document.getElementById('confirmMessage').textContent = message;
-      const btn = document.getElementById('confirmOkBtn');
-      const newBtn = btn.cloneNode(true);
-      btn.parentNode.replaceChild(newBtn, btn);
-      newBtn.addEventListener('click', () => {
-        closeModal('confirmModal');
-        onOk();
-      });
-      openModal('confirmModal');
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function escapeAttr(str) {
-      return String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;');
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      loadState();
-      renderAll();
-    });
+    loadState();
+    renderAll();
   </script>
 </body>
 </html>
