@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>塑膠射出試模參數對比系統</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -47,6 +48,9 @@
         <button onclick="openStandardsModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-medium border border-slate-700 transition">
           材料標準庫
         </button>
+        <button onclick="openTrendModal()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium transition">
+          趨勢圖表
+        </button>
         <button onclick="exportCSV()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium transition">
           匯出 CSV
         </button>
@@ -78,6 +82,7 @@
     <!-- 右側對比區 -->
     <main class="lg:col-span-8 xl:col-span-9 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 flex flex-col gap-5 min-w-0">
       <div id="partHeader" class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4"></div>
+      <div id="resultTrendSection" class="space-y-3"></div>
       <div class="overflow-x-auto custom-scrollbar rounded-xl border border-slate-200">
         <table class="w-full text-left border-collapse min-w-[680px]">
           <thead id="matrixHead"></thead>
@@ -184,6 +189,49 @@
   <!-- Toast 提示 -->
   <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
 
+  <!-- 趨勢圖表 Modal（整合供應商與內容篩選） -->
+  <div id="trendModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-4xl w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">試模趨勢分析</h2>
+          <p class="text-xs text-slate-500 mt-0.5">切換「供應商」與「內容」，快速檢視合格／不合格與各參數變化</p>
+        </div>
+        <button onclick="closeTrendModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none px-2">×</button>
+      </div>
+
+      <!-- 篩選列：供應商 & 內容 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">供應商</label>
+          <select id="trendSupplier" onchange="renderTrendChart()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">內容（要看的趨勢項目）</label>
+          <select id="trendContent" onchange="renderTrendChart()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="RESULT">合格 / 不合格 趨勢</option>
+            <option value="injTemp">射出壓力 (bar)</option>
+            <option value="injTime">射出時間 (s)</option>
+            <option value="meltTemp">料管溫度 (°C)</option>
+            <option value="moldTemp">模具溫度 (°C)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 統計卡片 -->
+      <div id="trendStats" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+
+      <!-- 圖表區 -->
+      <div class="relative h-[300px] sm:h-[340px] w-full bg-white border border-slate-200 rounded-xl p-3">
+        <canvas id="trendChartCanvas"></canvas>
+      </div>
+
+      <div class="flex justify-end pt-1">
+        <button onclick="closeTrendModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50">關閉</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = 'molding_trial_system_v1';
     const PARAM_DEFS = [
@@ -225,6 +273,7 @@
       records: JSON.parse(JSON.stringify(DEFAULT_RECORDS)),
       selectedPartCode: 'A-101',
       materialFilter: 'ALL',
+      resultFilter: 'ALL',
       ignoreStandards: false
     };
 
@@ -237,6 +286,7 @@
         if (Array.isArray(parsed.records) && parsed.records.length) appState.records = parsed.records;
         if (parsed.selectedPartCode) appState.selectedPartCode = parsed.selectedPartCode;
         if (parsed.materialFilter) appState.materialFilter = parsed.materialFilter;
+        if (parsed.resultFilter) appState.resultFilter = parsed.resultFilter;
         appState.ignoreStandards = Boolean(parsed.ignoreStandards);
       } catch (err) {
         console.warn('讀取本機資料失敗，使用預設值：', err);
@@ -314,12 +364,50 @@
       renderAll();
     }
 
+    function setResultFilter(res) {
+      appState.resultFilter = res;
+      saveState();
+      renderAll();
+    }
+
+    function renderResultFilterChips(allRecords) {
+      const chipsEl = document.getElementById('resultFilterChips');
+      const summaryEl = document.getElementById('resultTrendSummary');
+      const barEl = document.getElementById('resultTrendBar');
+      if (!chipsEl || !summaryEl || !barEl) return;
+
+      const total = allRecords.length;
+      const okCount = allRecords.filter(r => r.result === 'OK').length;
+      const ngCount = allRecords.filter(r => r.result === 'NG').length;
+      const condCount = allRecords.filter(r => r.result === 'CONDITIONAL').length;
+
+      const items = [
+        { key: 'ALL', label: `全部 (${total})`, activeCls: 'bg-slate-800 text-white border-slate-800' },
+        { key: 'OK', label: `合格 OK (${okCount})`, activeCls: 'bg-emerald-600 text-white border-emerald-600' },
+        { key: 'NG', label: `不合格 NG (${ngCount})`, activeCls: 'bg-rose-600 text-white border-rose-600' },
+        { key: 'CONDITIONAL', label: `有條件通過 (${condCount})`, activeCls: 'bg-amber-500 text-white border-amber-500' }
+      ];
+
+      chipsEl.innerHTML = items.map(it => {
+        const active = appState.resultFilter === it.key;
+        return `<button onclick="setResultFilter('${it.key}')" class="px-2.5 py-1 rounded-lg text-xs font-medium border transition ${active ? it.activeCls : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}">${it.label}</button>`;
+      }).join('');
+
+      const okPct = total ? Math.round((okCount / total) * 100) : 0;
+      const condPct = total ? Math.round((condCount / total) * 100) : 0;
+      const ngPct = total ? Math.max(0, 100 - okPct - condPct) : 0;
+      summaryEl.textContent = total ? `合格率 ${okPct}%（共 ${total} 筆）` : '尚無紀錄';
+
+      barEl.innerHTML = total ? `
+        <div class="bg-emerald-500 h-full transition-all" style="width:${okPct}%" title="合格 OK: ${okCount} 筆 (${okPct}%)"></div>
+        <div class="bg-amber-400 h-full transition-all" style="width:${condPct}%" title="有條件通過: ${condCount} 筆 (${condPct}%)"></div>
+        <div class="bg-rose-500 h-full transition-all" style="width:${ngPct}%" title="不合格 NG: ${ngCount} 筆 (${ngPct}%)"></div>
+      ` : '';
+    }
+
     function renderPartList(groups) {
       const list = document.getElementById('partList');
-      if (!groups.length) {
-        list.innerHTML = `<div class="text-center text-slate-400 text-sm py-10">找不到符合的試模紀錄</div>`;
-        return;
-      }
+      if (!list) return;
       list.innerHTML = groups.map(g => {
         const active = g.partCode === appState.selectedPartCode;
         return `
@@ -337,6 +425,13 @@
 
     function selectPart(code) {
       appState.selectedPartCode = code;
+      appState.resultFilter = 'ALL';
+      saveState();
+      renderAll();
+    }
+
+    function setResultFilter(res) {
+      appState.resultFilter = res;
       saveState();
       renderAll();
     }
@@ -344,6 +439,7 @@
     function renderSelectedPart(groups) {
       const group = groups.find(g => g.partCode === appState.selectedPartCode) || groups[0];
       const header = document.getElementById('partHeader');
+      const trendSection = document.getElementById('resultTrendSection');
       const head = document.getElementById('matrixHead');
       const body = document.getElementById('matrixBody');
       const sidebarBadge = document.getElementById('sidebarBadge');
@@ -352,6 +448,7 @@
 
       if (!group) {
         header.innerHTML = `<div class="text-slate-500">尚無試模資料，請點右上角「+ 新增試模紀錄」。</div>`;
+        if (trendSection) trendSection.innerHTML = '';
         head.innerHTML = '';
         body.innerHTML = '';
         return;
@@ -360,6 +457,57 @@
       const hasStandard = Boolean(appState.standards[group.material]);
       const spec = appState.standards[group.material] || null;
       const skipCheck = ignoreStd || !hasStandard;
+
+      // 統計該料號各判定結果數量
+      const totalCount = group.records.length;
+      const okCount = group.records.filter(r => r.result === 'OK').length;
+      const ngCount = group.records.filter(r => r.result === 'NG').length;
+      const condCount = group.records.filter(r => r.result === 'CONDITIONAL').length;
+      const okPct = totalCount ? Math.round((okCount / totalCount) * 100) : 0;
+      const condPct = totalCount ? Math.round((condCount / totalCount) * 100) : 0;
+      const ngPct = totalCount ? Math.max(0, 100 - okPct - condPct) : 0;
+
+      // 依「判定結果標籤」篩選要顯示的試模階段
+      const activeResult = appState.resultFilter || 'ALL';
+      const displayRecords = activeResult === 'ALL'
+        ? group.records
+        : group.records.filter(r => r.result === activeResult);
+
+      if (trendSection) {
+        const chips = [
+          { key: 'ALL', label: `全部 (${totalCount})`, activeCls: 'bg-slate-900 text-white border-slate-900', idleCls: 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100' },
+          { key: 'OK', label: `合格 OK (${okCount})`, activeCls: 'bg-emerald-600 text-white border-emerald-600', idleCls: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' },
+          { key: 'CONDITIONAL', label: `有條件通過 (${condCount})`, activeCls: 'bg-amber-500 text-white border-amber-500', idleCls: 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100' },
+          { key: 'NG', label: `不合格 NG (${ngCount})`, activeCls: 'bg-rose-600 text-white border-rose-600', idleCls: 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100' }
+        ];
+        trendSection.innerHTML = `
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-1.5">
+                ${chips.map(c => `<button onclick="setResultFilter('${c.key}')" class="px-3 py-1 rounded-lg text-xs font-semibold border transition ${activeResult === c.key ? c.activeCls : c.idleCls}">${c.label}</button>`).join('')}
+              </div>
+              <div class="text-xs font-semibold text-slate-600">合格率：<span class="text-emerald-700 font-bold">${okPct}%</span></div>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden flex">
+              ${okPct ? `<div class="bg-emerald-500 h-full transition-all" style="width:${okPct}%" title="OK: ${okCount} 筆"></div>` : ''}
+              ${condPct ? `<div class="bg-amber-400 h-full transition-all" style="width:${condPct}%" title="有條件通過: ${condCount} 筆"></div>` : ''}
+              ${ngPct ? `<div class="bg-rose-500 h-full transition-all" style="width:${ngPct}%" title="NG: ${ngCount} 筆"></div>` : ''}
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
+              <span class="font-semibold text-slate-500">歷次趨勢：</span>
+              ${group.records.map((r, i) => {
+                const badgeCls = r.result === 'OK'
+                  ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                  : r.result === 'NG'
+                    ? 'bg-rose-100 text-rose-800 border-rose-200'
+                    : 'bg-amber-100 text-amber-800 border-amber-200';
+                const label = r.result === 'CONDITIONAL' ? '有條件' : r.result;
+                return `${i > 0 ? '<span class="text-slate-300">→</span>' : ''}<span class="px-2 py-0.5 rounded-full border font-semibold ${badgeCls}">${escapeHtml(r.stage)} ${escapeHtml(label)}</span>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
 
       sidebarBadge.textContent = group.material;
       sidebarSpecs.innerHTML = ignoreStd
@@ -384,14 +532,20 @@
         </div>
       `;
 
+      if (!displayRecords.length) {
+        head.innerHTML = '';
+        body.innerHTML = `<tr><td class="py-10 text-center text-sm text-slate-400">此判定結果目前沒有試模紀錄</td></tr>`;
+        return;
+      }
+
       head.innerHTML = `
         <tr class="bg-slate-800 text-white text-xs sm:text-sm">
           <th class="py-3.5 px-4 font-bold border-r border-slate-700 w-36">生產參數</th>
           <th class="py-3.5 px-3 font-bold border-r border-slate-700 w-36 text-center bg-slate-850">${skipCheck ? '標準比對（無）' : `${escapeHtml(group.material)} 標準範圍`}</th>
-          ${group.records.map(r => `
+          ${displayRecords.map(r => `
             <th class="py-3 px-3 font-bold border-r border-slate-700 text-center min-w-[140px]">
               <div>${escapeHtml(r.stage)}</div>
-              <div class="text-[11px] font-normal text-slate-300 mt-0.5">${escapeHtml(r.result)}</div>
+              <div class="text-[11px] font-normal text-slate-300 mt-0.5">${escapeHtml(r.result === 'CONDITIONAL' ? '有條件通過' : r.result)}</div>
               <div class="mt-1.5 flex justify-center gap-2 text-[11px]">
                 <button onclick="editRecord('${r.id}')" class="underline text-blue-300 hover:text-white">編輯</button>
                 <button onclick="deleteRecord('${r.id}')" class="underline text-rose-300 hover:text-white">刪除</button>
@@ -411,7 +565,7 @@
             <td class="py-3.5 px-3 text-center text-slate-600 bg-slate-50 border-r border-slate-200">
               ${skipCheck ? `<span class="text-xs text-slate-400">${ignoreStd ? '僅記錄材質' : '未設定'}</span>` : `${range.min} ~ ${range.max} ${pd.unit}`}
             </td>
-            ${group.records.map(r => {
+            ${displayRecords.map(r => {
               const val = Number(r[pd.key]);
               const isOut = !skipCheck && (val > range.max || val < range.min);
               const drift = avgOk && Math.abs(val - avgOk) / avgOk > 0.1;
@@ -428,7 +582,7 @@
         <tr class="bg-slate-50 text-xs text-slate-600">
           <td class="py-3 px-4 font-semibold border-r border-slate-200">備註</td>
           <td class="py-3 px-3 text-center border-r border-slate-200">-</td>
-          ${group.records.map(r => `<td class="py-3 px-3 border-r border-slate-200">${escapeHtml(r.note || '-')}</td>`).join('')}
+          ${displayRecords.map(r => `<td class="py-3 px-3 border-r border-slate-200">${escapeHtml(r.note || '-')}</td>`).join('')}
         </tr>
       `;
     }
@@ -615,6 +769,145 @@
       a.click();
       URL.revokeObjectURL(url);
       showToast('已匯出 CSV');
+    }
+
+    let trendChartInstance = null;
+
+    function openTrendModal() {
+      const suppliers = Array.from(new Set(appState.records.map(r => r.supplier).filter(Boolean)));
+      const sel = document.getElementById('trendSupplier');
+      if (sel) {
+        sel.innerHTML = `<option value="ALL">全部供應商</option>` + suppliers.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      }
+      const m = document.getElementById('trendModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      renderTrendChart();
+    }
+
+    function closeTrendModal() {
+      const m = document.getElementById('trendModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function renderTrendChart() {
+      try {
+        const sup = document.getElementById('trendSupplier')?.value || 'ALL';
+        const content = document.getElementById('trendContent')?.value || 'RESULT';
+        const statsEl = document.getElementById('trendStats');
+        const canvas = document.getElementById('trendChartCanvas');
+        if (!canvas || !statsEl) return;
+
+        const filtered = appState.records.filter(r => sup === 'ALL' || r.supplier === sup);
+        const total = filtered.length;
+        const okCount = filtered.filter(r => r.result === 'OK').length;
+        const ngCount = filtered.filter(r => r.result === 'NG').length;
+        const condCount = filtered.filter(r => r.result === 'CONDITIONAL').length;
+        const passRate = total ? Math.round((okCount / total) * 100) : 0;
+
+        statsEl.innerHTML = `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs text-slate-500">總筆數</div>
+            <div class="text-xl font-bold text-slate-900">${total}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div class="text-xs text-emerald-700">合格 (OK)</div>
+            <div class="text-xl font-bold text-emerald-700">${okCount} <span class="text-xs font-medium">(${passRate}%)</span></div>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+            <div class="text-xs text-amber-700">有條件通過</div>
+            <div class="text-xl font-bold text-amber-700">${condCount}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
+            <div class="text-xs text-rose-700">不合格 (NG)</div>
+            <div class="text-xl font-bold text-rose-700">${ngCount}</div>
+          </div>
+        `;
+
+        if (typeof Chart === 'undefined') {
+          showToast('圖表元件尚未載入完成，請稍後再試');
+          return;
+        }
+
+        if (trendChartInstance) {
+          trendChartInstance.destroy();
+          trendChartInstance = null;
+        }
+
+        const ctx = canvas.getContext('2d');
+        if (content === 'RESULT') {
+          trendChartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: ['合格 (OK)', '有條件通過', '不合格 (NG)'],
+              datasets: [{
+                label: '筆數',
+                data: [okCount, condCount, ngCount],
+                backgroundColor: ['#10b981', '#f59e0b', '#f43f5e'],
+                borderRadius: 10,
+                maxBarThickness: 72
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: {
+                y: { beginAtZero: true, ticks: { stepSize: 1 } }
+              }
+            }
+          });
+        } else {
+          const def = PARAM_DEFS.find(p => p.key === content) || PARAM_DEFS[0];
+          const labels = filtered.map(r => `${r.partCode} ${r.stage}`);
+          const dataVals = filtered.map(r => Number(r[content] || 0));
+          const pointColors = filtered.map(r => r.result === 'OK' ? '#10b981' : (r.result === 'NG' ? '#f43f5e' : '#f59e0b'));
+
+          trendChartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+              labels,
+              datasets: [{
+                label: `${def.label} (${def.unit})`,
+                data: dataVals,
+                borderColor: '#4f46e5',
+                backgroundColor: 'rgba(79, 70, 229, 0.08)',
+                borderWidth: 2.5,
+                tension: 0.25,
+                fill: true,
+                pointRadius: 6,
+                pointHoverRadius: 8,
+                pointBackgroundColor: pointColors,
+                pointBorderColor: '#ffffff',
+                pointBorderWidth: 2
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                tooltip: {
+                  callbacks: {
+                    afterLabel: (context) => {
+                      const rec = filtered[context.dataIndex];
+                      if (!rec) return '';
+                      const label = rec.result === 'OK' ? '合格 (OK)' : (rec.result === 'NG' ? '不合格 (NG)' : '有條件通過');
+                      return `供應商：${rec.supplier}｜判定：${label}`;
+                    }
+                  }
+                }
+              },
+              scales: {
+                y: { beginAtZero: false }
+              }
+            }
+          });
+        }
+      } catch (err) {
+        console.error('渲染趨勢圖表失敗：', err);
+        showToast('產生圖表時發生錯誤');
+      }
     }
 
     function renderAll() {
