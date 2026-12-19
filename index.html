@@ -111,7 +111,11 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">供應商</label>
-          <input id="recSupplier" required class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="例如 友秀" />
+          <input id="recSupplier" required class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="例如 YS" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">試模日期</label>
+          <input id="recTrialDate" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">材質（可自行輸入或選取）</label>
@@ -133,12 +137,20 @@
           </datalist>
         </div>
         <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">試模日期</label>
+          <input id="recDate" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">判定結果</label>
           <select id="recResult" class="w-full px-3 py-2 rounded-xl border border-slate-300">
             <option value="OK">OK</option>
             <option value="NG">NG</option>
             <option value="CONDITIONAL">有條件通過</option>
           </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">試模日期</label>
+          <input id="recDate" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">射出壓力 (bar)</label>
@@ -200,8 +212,16 @@
         <button onclick="closeTrendModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none px-2">×</button>
       </div>
 
-      <!-- 篩選列：供應商 & 內容 -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+      <!-- 篩選列：料號、月份、供應商 & 內容 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">料號（品項）</label>
+          <select id="trendPartCode" onchange="renderTrendChart()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">月份</label>
+          <select id="trendMonth" onchange="renderTrendChart()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+        </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">供應商</label>
           <select id="trendSupplier" onchange="renderTrendChart()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
@@ -263,9 +283,9 @@
     };
 
     const DEFAULT_RECORDS = [
-      { id: 'r1', partCode: 'A-101', partName: '前飾蓋', supplier: '友秀', material: 'ABS', stage: 'T1', result: 'OK', injTemp: 110, injTime: 2.8, meltTemp: 225, moldTemp: 60, note: '首件 OK' },
-      { id: 'r2', partCode: 'A-101', partName: '前飾蓋', supplier: '友秀', material: 'ABS', stage: 'T2', result: 'OK', injTemp: 115, injTime: 3.0, meltTemp: 230, moldTemp: 62, note: '微調保壓' },
-      { id: 'r3', partCode: 'A-101', partName: '前飾蓋', supplier: '友秀', material: 'ABS', stage: 'PVT', result: 'CONDITIONAL', injTemp: 148, injTime: 3.1, meltTemp: 232, moldTemp: 62, note: '射壓偏高需確認' }
+      { id: 'r1', partCode: 'A-101', partName: '前飾蓋', supplier: '友秀', trialDate: '2026-12-03', material: 'ABS', stage: 'T1', result: 'OK', injTemp: 110, injTime: 2.8, meltTemp: 225, moldTemp: 60, note: '首件 OK' },
+      { id: 'r2', partCode: 'A-101', partName: '前飾蓋', supplier: '友秀', trialDate: '2026-12-10', material: 'ABS', stage: 'T2', result: 'OK', injTemp: 115, injTime: 3.0, meltTemp: 230, moldTemp: 62, note: '微調保壓' },
+      { id: 'r3', partCode: 'A-101', partName: '前飾蓋', supplier: '友秀', trialDate: '2026-12-18', material: 'ABS', stage: 'PVT', result: 'CONDITIONAL', injTemp: 148, injTime: 3.1, meltTemp: 232, moldTemp: 62, note: '射壓偏高需確認' }
     ];
 
     let appState = {
@@ -283,7 +303,10 @@
         if (!raw) return;
         const parsed = JSON.parse(raw);
         appState.standards = { ...JSON.parse(JSON.stringify(DEFAULT_STANDARDS)), ...(parsed.standards || {}) };
-        if (Array.isArray(parsed.records) && parsed.records.length) appState.records = parsed.records;
+        if (Array.isArray(parsed.records) && parsed.records.length) {
+          const today = getTodayDateStr();
+          appState.records = parsed.records.map(r => ({ ...r, trialDate: r.trialDate || today }));
+        }
         if (parsed.selectedPartCode) appState.selectedPartCode = parsed.selectedPartCode;
         if (parsed.materialFilter) appState.materialFilter = parsed.materialFilter;
         if (parsed.resultFilter) appState.resultFilter = parsed.resultFilter;
@@ -291,6 +314,19 @@
       } catch (err) {
         console.warn('讀取本機資料失敗，使用預設值：', err);
       }
+    }
+
+    function getTodayDateStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getMonthKey(dateStr) {
+      if (!dateStr) return '';
+      return String(dateStr).slice(0, 7);
     }
 
     function saveState() {
@@ -335,7 +371,7 @@
       const map = new Map();
       for (const r of appState.records) {
         if (appState.materialFilter !== 'ALL' && r.material !== appState.materialFilter) continue;
-        const hay = `${r.partCode} ${r.partName} ${r.supplier} ${r.material} ${r.stage}`.toLowerCase();
+        const hay = `${r.partCode} ${r.partName} ${r.supplier} ${r.material} ${r.stage} ${r.date || ''}`.toLowerCase();
         if (q && !hay.includes(q)) continue;
         if (!map.has(r.partCode)) {
           map.set(r.partCode, { partCode: r.partCode, partName: r.partName, supplier: r.supplier, material: r.material, records: [] });
@@ -344,7 +380,12 @@
       }
       const order = { T1: 1, T2: 2, T3: 3, PVT: 4 };
       return Array.from(map.values()).map(g => {
-        g.records.sort((a, b) => (order[a.stage] || 99) - (order[b.stage] || 99));
+        g.records.sort((a, b) => {
+          const da = a.date || '';
+          const db = b.date || '';
+          if (da !== db) return da.localeCompare(db);
+          return (order[a.stage] || 99) - (order[b.stage] || 99);
+        });
         return g;
       });
     }
@@ -426,12 +467,6 @@
     function selectPart(code) {
       appState.selectedPartCode = code;
       appState.resultFilter = 'ALL';
-      saveState();
-      renderAll();
-    }
-
-    function setResultFilter(res) {
-      appState.resultFilter = res;
       saveState();
       renderAll();
     }
@@ -545,6 +580,7 @@
           ${displayRecords.map(r => `
             <th class="py-3 px-3 font-bold border-r border-slate-700 text-center min-w-[140px]">
               <div>${escapeHtml(r.stage)}</div>
+              <div class="text-[10px] font-normal text-slate-400 mt-0.5">${escapeHtml(r.trialDate || '-')}</div>
               <div class="text-[11px] font-normal text-slate-300 mt-0.5">${escapeHtml(r.result === 'CONDITIONAL' ? '有條件通過' : r.result)}</div>
               <div class="mt-1.5 flex justify-center gap-2 text-[11px]">
                 <button onclick="editRecord('${r.id}')" class="underline text-blue-300 hover:text-white">編輯</button>
@@ -590,14 +626,17 @@
     function openRecordModal(record = null) {
       const matList = document.getElementById('materialOptions');
       matList.innerHTML = getAllMaterials().map(m => `<option value="${escapeHtml(m)}"></option>`).join('');
+      const today = new Date().toISOString().slice(0, 10);
 
       document.getElementById('recordModalTitle').textContent = record ? '編輯試模紀錄' : '新增試模紀錄';
       document.getElementById('recId').value = record?.id || '';
       document.getElementById('recPartCode').value = record?.partCode || '';
       document.getElementById('recPartName').value = record?.partName || '';
       document.getElementById('recSupplier').value = record?.supplier || '';
+      document.getElementById('recTrialDate').value = record?.trialDate || getTodayDateStr();
       document.getElementById('recMaterial').value = record?.material || 'ABS';
       document.getElementById('recStage').value = record?.stage || 'T1';
+      document.getElementById('recDate').value = record?.date || today;
       document.getElementById('recResult').value = record?.result || 'OK';
       document.getElementById('recInjTemp').value = record?.injTemp ?? '';
       document.getElementById('recInjTime').value = record?.injTime ?? '';
@@ -623,8 +662,10 @@
         partCode: document.getElementById('recPartCode').value.trim(),
         partName: document.getElementById('recPartName').value.trim(),
         supplier: document.getElementById('recSupplier').value.trim(),
+        trialDate: document.getElementById('recTrialDate').value || getTodayDateStr(),
         material: document.getElementById('recMaterial').value.trim(),
         stage: document.getElementById('recStage').value.trim(),
+        date: document.getElementById('recDate').value || new Date().toISOString().slice(0, 10),
         result: document.getElementById('recResult').value,
         injTemp: Number(document.getElementById('recInjTemp').value),
         injTime: Number(document.getElementById('recInjTime').value),
@@ -758,8 +799,8 @@
     }
 
     function exportCSV() {
-      const headers = ['料號', '零件名稱', '供應商', '材質', '階段', '判定', '射出壓力', '射出時間', '料管溫度', '模具溫度', '備註'];
-      const rows = appState.records.map(r => [r.partCode, r.partName, r.supplier, r.material, r.stage, r.result, r.injTemp, r.injTime, r.meltTemp, r.moldTemp, r.note || '']);
+      const headers = ['料號', '零件名稱', '供應商', '試模日期', '材質', '階段', '判定', '射出壓力', '射出時間', '料管溫度', '模具溫度', '備註'];
+      const rows = appState.records.map(r => [r.partCode, r.partName, r.supplier, r.trialDate || '', r.material, r.stage, r.result, r.injTemp, r.injTime, r.meltTemp, r.moldTemp, r.note || '']);
       const csv = '\uFEFF' + [headers, ...rows].map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -773,114 +814,176 @@
 
     let trendChartInstance = null;
 
-    function openTrendModal() {
-      const suppliers = Array.from(new Set(appState.records.map(r => r.supplier).filter(Boolean)));
-      const sel = document.getElementById('trendSupplier');
-      if (sel) {
-        sel.innerHTML = `<option value="ALL">全部供應商</option>` + suppliers.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+    function getDateBucket(dateStr, granularity) {
+      if (!dateStr) return '未填日期';
+      if (granularity === 'MONTH') return dateStr.slice(0, 7);
+      if (granularity === 'WEEK') {
+        const d = new Date(`${dateStr}T00:00:00`);
+        if (Number.isNaN(d.getTime())) return dateStr;
+        const day = d.getDay();
+        const diff = day === 0 ? -6 : 1 - day;
+        d.setDate(d.getDate() + diff);
+        return `週 ${d.toISOString().slice(0, 10)}`;
       }
-      const m = document.getElementById('trendModal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
-      renderTrendChart();
+      return dateStr;
+    }
+
+    function openTrendModal() {
+      try {
+        const partCodes = Array.from(new Set(appState.records.map(r => r.partCode).filter(Boolean)));
+        const partSel = document.getElementById('trendPartCode');
+        if (partSel) {
+          const currentPart = appState.selectedPartCode || partCodes[0] || '';
+          partSel.innerHTML = partCodes.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+          if (currentPart && partCodes.includes(currentPart)) partSel.value = currentPart;
+        }
+
+        const months = Array.from(new Set(
+          appState.records.map(r => getMonthKey(r.trialDate || r.date)).filter(Boolean)
+        )).sort().reverse();
+        const monthSel = document.getElementById('trendMonth');
+        if (monthSel) {
+          const currentMonth = getMonthKey(getTodayDateStr());
+          monthSel.innerHTML = `<option value="ALL">全部月份</option>` + months.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+          if (months.includes(currentMonth)) monthSel.value = currentMonth;
+          else monthSel.value = 'ALL';
+        }
+
+        const suppliers = Array.from(new Set(appState.records.map(r => r.supplier).filter(Boolean)));
+        const sel = document.getElementById('trendSupplier');
+        if (sel) {
+          sel.innerHTML = `<option value="ALL">全部供應商</option>` + suppliers.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+        }
+        const m = document.getElementById('trendModal');
+        if (!m) return;
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        renderTrendChart();
+      } catch (err) {
+        console.error('開啟趨勢圖表失敗：', err);
+        showToast('開啟趨勢圖表時發生錯誤');
+      }
     }
 
     function closeTrendModal() {
       const m = document.getElementById('trendModal');
+      if (!m) return;
       m.classList.add('hidden');
       m.classList.remove('flex');
     }
 
     function renderTrendChart() {
       try {
-        const sup = document.getElementById('trendSupplier')?.value || 'ALL';
+        const partCode = document.getElementById('trendPartCode')?.value || '';
+        const month = document.getElementById('trendMonth')?.value || 'ALL';
+        const supplier = document.getElementById('trendSupplier')?.value || 'ALL';
         const content = document.getElementById('trendContent')?.value || 'RESULT';
-        const statsEl = document.getElementById('trendStats');
-        const canvas = document.getElementById('trendChartCanvas');
-        if (!canvas || !statsEl) return;
 
-        const filtered = appState.records.filter(r => sup === 'ALL' || r.supplier === sup);
+        const filtered = appState.records
+          .filter(r => (!partCode || r.partCode === partCode))
+          .filter(r => (month === 'ALL' || getMonthKey(r.trialDate || r.date) === month))
+          .filter(r => (supplier === 'ALL' || r.supplier === supplier))
+          .sort((a, b) => String(a.trialDate || a.date || '').localeCompare(String(b.trialDate || b.date || '')));
+
         const total = filtered.length;
         const okCount = filtered.filter(r => r.result === 'OK').length;
         const ngCount = filtered.filter(r => r.result === 'NG').length;
         const condCount = filtered.filter(r => r.result === 'CONDITIONAL').length;
-        const passRate = total ? Math.round((okCount / total) * 100) : 0;
+        const okRate = total ? Math.round((okCount / total) * 100) : 0;
 
-        statsEl.innerHTML = `
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="text-xs text-slate-500">總筆數</div>
-            <div class="text-xl font-bold text-slate-900">${total}</div>
-          </div>
-          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-            <div class="text-xs text-emerald-700">合格 (OK)</div>
-            <div class="text-xl font-bold text-emerald-700">${okCount} <span class="text-xs font-medium">(${passRate}%)</span></div>
-          </div>
-          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
-            <div class="text-xs text-amber-700">有條件通過</div>
-            <div class="text-xl font-bold text-amber-700">${condCount}</div>
-          </div>
-          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
-            <div class="text-xs text-rose-700">不合格 (NG)</div>
-            <div class="text-xl font-bold text-rose-700">${ngCount}</div>
-          </div>
-        `;
-
-        if (typeof Chart === 'undefined') {
-          showToast('圖表元件尚未載入完成，請稍後再試');
-          return;
+        const statsEl = document.getElementById('trendStats');
+        if (statsEl) {
+          statsEl.innerHTML = `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-xs text-slate-500">總試模筆數</div>
+              <div class="text-xl font-bold text-slate-900 mt-0.5">${total}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+              <div class="text-xs text-emerald-700">合格 (OK)</div>
+              <div class="text-xl font-bold text-emerald-800 mt-0.5">${okCount} <span class="text-xs font-semibold">(${okRate}%)</span></div>
+            </div>
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+              <div class="text-xs text-amber-700">有條件通過</div>
+              <div class="text-xl font-bold text-amber-800 mt-0.5">${condCount}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
+              <div class="text-xs text-rose-700">不合格 (NG)</div>
+              <div class="text-xl font-bold text-rose-800 mt-0.5">${ngCount}</div>
+            </div>
+          `;
         }
 
+        const canvas = document.getElementById('trendChartCanvas');
+        if (!canvas || typeof Chart === 'undefined') return;
         if (trendChartInstance) {
           trendChartInstance.destroy();
           trendChartInstance = null;
         }
 
-        const ctx = canvas.getContext('2d');
+        const labels = filtered.map(r => `${r.trialDate || r.date || '-'} (${r.stage})`);
+        const pointColors = filtered.map(r =>
+          r.result === 'OK' ? '#10b981' : r.result === 'NG' ? '#f43f5e' : '#f59e0b'
+        );
+
         if (content === 'RESULT') {
-          trendChartInstance = new Chart(ctx, {
-            type: 'bar',
+          const scoreMap = { OK: 1, CONDITIONAL: 0.5, NG: 0 };
+          trendChartInstance = new Chart(canvas, {
+            type: 'line',
             data: {
-              labels: ['合格 (OK)', '有條件通過', '不合格 (NG)'],
+              labels,
               datasets: [{
-                label: '筆數',
-                data: [okCount, condCount, ngCount],
-                backgroundColor: ['#10b981', '#f59e0b', '#f43f5e'],
-                borderRadius: 10,
-                maxBarThickness: 72
+                label: '合格 / 不合格 走勢',
+                data: filtered.map(r => scoreMap[r.result] ?? 0),
+                borderColor: '#0f172a',
+                backgroundColor: 'rgba(15, 23, 42, 0.08)',
+                pointBackgroundColor: pointColors,
+                pointBorderColor: pointColors,
+                pointRadius: 6,
+                pointHoverRadius: 8,
+                tension: 0.25
               }]
             },
             options: {
               responsive: true,
               maintainAspectRatio: false,
-              plugins: { legend: { display: false } },
               scales: {
-                y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                y: {
+                  min: -0.1,
+                  max: 1.15,
+                  ticks: {
+                    stepSize: 0.5,
+                    callback: (v) => v === 1 ? 'OK (合格)' : v === 0.5 ? '有條件' : v === 0 ? 'NG (不合格)' : ''
+                  }
+                }
+              },
+              plugins: {
+                tooltip: {
+                  callbacks: {
+                    label: (ctx) => {
+                      const rec = filtered[ctx.dataIndex];
+                      const resLabel = rec?.result === 'CONDITIONAL' ? '有條件通過' : (rec?.result || '-');
+                      return `判定：${resLabel}｜供應商：${rec?.supplier || '-'}｜備註：${rec?.note || '-'}`;
+                    }
+                  }
+                }
               }
             }
           });
         } else {
-          const def = PARAM_DEFS.find(p => p.key === content) || PARAM_DEFS[0];
-          const labels = filtered.map(r => `${r.partCode} ${r.stage}`);
-          const dataVals = filtered.map(r => Number(r[content] || 0));
-          const pointColors = filtered.map(r => r.result === 'OK' ? '#10b981' : (r.result === 'NG' ? '#f43f5e' : '#f59e0b'));
-
-          trendChartInstance = new Chart(ctx, {
+          const paramDef = PARAM_DEFS.find(p => p.key === content) || PARAM_DEFS[0];
+          trendChartInstance = new Chart(canvas, {
             type: 'line',
             data: {
               labels,
               datasets: [{
-                label: `${def.label} (${def.unit})`,
-                data: dataVals,
+                label: `${paramDef.label} (${paramDef.unit})`,
+                data: filtered.map(r => Number(r[paramDef.key])),
                 borderColor: '#4f46e5',
-                backgroundColor: 'rgba(79, 70, 229, 0.08)',
-                borderWidth: 2.5,
-                tension: 0.25,
-                fill: true,
-                pointRadius: 6,
-                pointHoverRadius: 8,
+                backgroundColor: 'rgba(79, 70, 229, 0.12)',
                 pointBackgroundColor: pointColors,
-                pointBorderColor: '#ffffff',
-                pointBorderWidth: 2
+                pointBorderColor: pointColors,
+                pointRadius: 6,
+                tension: 0.25
               }]
             },
             options: {
@@ -889,24 +992,18 @@
               plugins: {
                 tooltip: {
                   callbacks: {
-                    afterLabel: (context) => {
-                      const rec = filtered[context.dataIndex];
-                      if (!rec) return '';
-                      const label = rec.result === 'OK' ? '合格 (OK)' : (rec.result === 'NG' ? '不合格 (NG)' : '有條件通過');
-                      return `供應商：${rec.supplier}｜判定：${label}`;
+                    afterLabel: (ctx) => {
+                      const rec = filtered[ctx.dataIndex];
+                      return `判定：${rec?.result || '-'}｜供應商：${rec?.supplier || '-'}`;
                     }
                   }
                 }
-              },
-              scales: {
-                y: { beginAtZero: false }
               }
             }
           });
         }
       } catch (err) {
-        console.error('渲染趨勢圖表失敗：', err);
-        showToast('產生圖表時發生錯誤');
+        console.error('繪製趨勢圖表失敗：', err);
       }
     }
 
