@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>供應商 NG 異常與改善追蹤系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'Noto Sans TC', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', 'Noto Sans TC', sans-serif; }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-rose-600 flex items-center justify-center font-extrabold text-sm shrink-0">CAR</div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">供應商 NG 異常與改善追蹤系統</h1>
+          <p class="text-xs text-slate-400 truncate">異常退回原因紀錄・改善進度追蹤・逾期預警・不良原因分析</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button onclick="exportCSV()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium transition">
+          匯出 CSV
+        </button>
+        <button onclick="openIssueModal()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-semibold transition">
+          + 新增 NG 異常單
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主體內容 -->
+  <main class="max-w-[1600px] w-full mx-auto flex-1 p-4 sm:p-6 space-y-5">
+
+    <!-- KPI 統計卡片 -->
+    <section id="kpiCards" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></section>
+
+    <!-- 分析圖表區 -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">不良原因柏拉圖（件數 + 累積%）</h2>
+            <p class="text-xs text-slate-500">結合異常件數長條與累積百分比折線，快速鎖定 80/20 主要問題</p>
+          </div>
+          <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">依目前篩選</span>
+        </div>
+        <div class="relative h-[220px] sm:h-[250px]">
+          <canvas id="defectChart"></canvas>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">供應商異常件數排行</h2>
+          <p class="text-xs text-slate-500">優先輔導異常頻率較高的供應商</p>
+        </div>
+        <div class="relative h-[220px] sm:h-[250px]">
+          <canvas id="supplierChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 篩選列與異常單清單 -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="searchInput" type="text" oninput="renderAll()" placeholder="搜尋單號、料號、原因、對策..." class="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          <select id="supplierFilter" onchange="renderAll()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"></select>
+        </div>
+        <div id="statusChips" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div class="overflow-x-auto custom-scrollbar">
+        <table class="w-full text-left border-collapse min-w-[960px]">
+          <thead class="bg-slate-800 text-white text-xs sm:text-sm">
+            <tr>
+              <th class="py-3 px-4 font-semibold">單號 / 日期</th>
+              <th class="py-3 px-3 font-semibold">供應商 / 料號</th>
+              <th class="py-3 px-3 font-semibold">不良分類 / 原因說明</th>
+              <th class="py-3 px-3 font-semibold">改善對策 / 真因</th>
+              <th class="py-3 px-3 font-semibold text-center">預計結案日</th>
+              <th class="py-3 px-3 font-semibold text-center">狀態</th>
+              <th class="py-3 px-4 font-semibold text-center">操作</th>
+            </tr>
+          </thead>
+          <tbody id="issueTableBody" class="divide-y divide-slate-200 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- 新增 / 編輯 NG 異常單 Modal -->
+  <div id="issueModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 id="issueModalTitle" class="text-lg font-bold text-slate-900">新增 NG 異常單</h2>
+        <button onclick="closeIssueModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none">×</button>
+      </div>
+
+      <form id="issueForm" onsubmit="saveIssue(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <input type="hidden" id="issId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">異常單號</label>
+          <input id="issNo" required class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="例如 CAR-2026-001" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">發生日期</label>
+          <input id="issDate" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">供應商</label>
+          <input id="issSupplier" required class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="例如 友秀" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">料號 / 品名</label>
+          <input id="issPart" required class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="例如 A-101 前飾蓋" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">不良分類</label>
+          <select id="issCategory" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            <option value="毛邊">毛邊</option>
+            <option value="縮水">縮水</option>
+            <option value="尺寸超差">尺寸超差</option>
+            <option value="色差">色差</option>
+            <option value="表面刮傷/黑點">表面刮傷/黑點</option>
+            <option value="短射/包風">短射/包風</option>
+            <option value="翹曲變形">翹曲變形</option>
+            <option value="其他">其他</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">處理狀態</label>
+          <select id="issStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            <option value="OPEN">待回覆</option>
+            <option value="IN_PROGRESS">改善中</option>
+            <option value="CLOSED">已結案</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">預計結案日</label>
+          <input id="issDueDate" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">NG 數量（選填）</label>
+          <input id="issQty" type="number" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="例如 15" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">NG 退回原因說明</label>
+          <textarea id="issReason" rows="2" required class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="描述不良位置、現象、量測數據等..."></textarea>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">供應商真因分析與改善對策（CAR / 8D）</label>
+          <textarea id="issAction" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="記錄供應商回覆的真因、短期圍堵與長期預防措施..."></textarea>
+        </div>
+
+        <div class="sm:col-span-2 flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeIssueModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-semibold hover:bg-rose-500">儲存異常單</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
+
+  <script>
+    const STORAGE_KEY = 'supplier_ng_tracker_v1';
+
+    const STATUS_META = {
+      OPEN:        { label: '待回覆', cls: 'bg-rose-100 text-rose-800 border-rose-200' },
+      IN_PROGRESS: { label: '改善中', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+      CLOSED:      { label: '已結案', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' }
+    };
+
+    const DEFAULT_ISSUES = [
+      {
+        id: 'ng1',
+        issueNo: 'CAR-2026-001',
+        date: '2026-12-05',
+        supplier: '友秀',
+        part: 'A-101 前飾蓋',
+        category: '毛邊',
+        qty: 12,
+        reason: '分模線處毛邊超過 0.2mm，外觀檢驗 NG 退回',
+        action: '供應商已清理模具排氣槽並調降射壓，待下批驗證',
+        dueDate: '2026-12-18',
+        status: 'IN_PROGRESS'
+      },
+      {
+        id: 'ng2',
+        issueNo: 'CAR-2026-002',
+        date: '2026-12-10',
+        supplier: '宏達塑膠',
+        part: 'B-205 側護罩',
+        category: '尺寸超差',
+        qty: 8,
+        reason: '卡榫孔徑偏小 0.15mm，導致組裝困難',
+        action: '已確認為模溫偏低導致收縮不均，已修正成型條件並結案',
+        dueDate: '2026-12-16',
+        status: 'CLOSED'
+      },
+      {
+        id: 'ng3',
+        issueNo: 'CAR-2026-003',
+        date: '2026-12-17',
+        supplier: '友秀',
+        part: 'A-101 前飾蓋',
+        category: '縮水',
+        qty: 20,
+        reason: '背面加強肋對應正面出現明顯縮痕',
+        action: '已發出改善通知，等待供應商回覆 8D 對策',
+        dueDate: '2026-12-28',
+        status: 'OPEN'
+      }
+    ];
+
+    let state = {
+      issues: JSON.parse(JSON.stringify(DEFAULT_ISSUES)),
+      statusFilter: 'ALL'
+    };
+
+    let defectChartInstance = null;
+    let supplierChartInstance = null;
+
+    function getTodayStr() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.issues)) state.issues = parsed.issues;
+      } catch (err) {
+        console.warn('讀取本機資料失敗：', err);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ issues: state.issues }));
+      } catch (err) {
+        showToast('儲存失敗');
+      }
+    }
+
+    function isOverdue(issue) {
+      if (issue.status === 'CLOSED' || !issue.dueDate) return false;
+      return issue.dueDate < getTodayStr();
+    }
+
+    function getFilteredIssues() {
+      const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+      const sup = document.getElementById('supplierFilter')?.value || 'ALL';
+      return state.issues
+        .filter(it => sup === 'ALL' || it.supplier === sup)
+        .filter(it => state.statusFilter === 'ALL' || (state.statusFilter === 'OVERDUE' ? isOverdue(it) : it.status === state.statusFilter))
+        .filter(it => {
+          if (!q) return true;
+          const hay = `${it.issueNo} ${it.supplier} ${it.part} ${it.category} ${it.reason} ${it.action}`.toLowerCase();
+          return hay.includes(q);
+        })
+        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    }
+
+    function renderSupplierFilter() {
+      const sel = document.getElementById('supplierFilter');
+      if (!sel) return;
+      const current = sel.value || 'ALL';
+      const suppliers = Array.from(new Set(state.issues.map(i => i.supplier).filter(Boolean))).sort();
+      sel.innerHTML = `<option value="ALL">全部供應商</option>` + suppliers.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      if (suppliers.includes(current)) sel.value = current;
+      else sel.value = 'ALL';
+    }
+
+    function setStatusFilter(status) {
+      state.statusFilter = status;
+      renderAll();
+    }
+
+    function renderKPIs(filtered) {
+      const total = state.issues.length;
+      const openCount = state.issues.filter(i => i.status === 'OPEN').length;
+      const progCount = state.issues.filter(i => i.status === 'IN_PROGRESS').length;
+      const closedCount = state.issues.filter(i => i.status === 'CLOSED').length;
+      const overdueCount = state.issues.filter(isOverdue).length;
+      const closeRate = total ? Math.round((closedCount / total) * 100) : 0;
+
+      document.getElementById('kpiCards').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+          <div class="text-xs font-semibold text-slate-500">總異常單數</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-1">${total}</div>
+          <div class="text-[11px] text-slate-400 mt-1">目前篩選顯示 ${filtered.length} 筆</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+          <div class="text-xs font-semibold text-amber-600">待回覆 / 改善中</div>
+          <div class="text-2xl font-extrabold text-amber-700 mt-1">${openCount + progCount}</div>
+          <div class="text-[11px] text-slate-500 mt-1">待回覆 ${openCount}・改善中 ${progCount}</div>
+        </div>
+        <div class="bg-white rounded-2xl border ${overdueCount ? 'border-rose-300 bg-rose-50/60' : 'border-slate-200'} shadow-sm p-4">
+          <div class="text-xs font-semibold text-rose-600">逾期未結案</div>
+          <div class="text-2xl font-extrabold text-rose-700 mt-1">${overdueCount}</div>
+          <div class="text-[11px] text-rose-500 mt-1">${overdueCount ? '請優先追蹤供應商進度' : '目前無逾期項目'}</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+          <div class="text-xs font-semibold text-emerald-600">結案率</div>
+          <div class="text-2xl font-extrabold text-emerald-700 mt-1">${closeRate}%</div>
+          <div class="text-[11px] text-slate-500 mt-1">已結案 ${closedCount} / ${total} 筆</div>
+        </div>
+      `;
+    }
+
+    function renderStatusChips() {
+      const counts = {
+        ALL: state.issues.length,
+        OPEN: state.issues.filter(i => i.status === 'OPEN').length,
+        IN_PROGRESS: state.issues.filter(i => i.status === 'IN_PROGRESS').length,
+        CLOSED: state.issues.filter(i => i.status === 'CLOSED').length,
+        OVERDUE: state.issues.filter(isOverdue).length
+      };
+      const items = [
+        { key: 'ALL', label: `全部 (${counts.ALL})`, active: 'bg-slate-900 text-white border-slate-900' },
+        { key: 'OPEN', label: `待回覆 (${counts.OPEN})`, active: 'bg-rose-600 text-white border-rose-600' },
+        { key: 'IN_PROGRESS', label: `改善中 (${counts.IN_PROGRESS})`, active: 'bg-amber-500 text-white border-amber-500' },
+        { key: 'CLOSED', label: `已結案 (${counts.CLOSED})`, active: 'bg-emerald-600 text-white border-emerald-600' },
+        { key: 'OVERDUE', label: `逾期 (${counts.OVERDUE})`, active: 'bg-red-700 text-white border-red-700' }
+      ];
+      document.getElementById('statusChips').innerHTML = items.map(it => {
+        const isActive = state.statusFilter === it.key;
+        return `<button onclick="setStatusFilter('${it.key}')" class="px-3 py-1 rounded-lg text-xs font-semibold border transition ${isActive ? it.active : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">${it.label}</button>`;
+      }).join('');
+    }
+
+    function renderCharts(filtered) {
+      if (typeof Chart === 'undefined') return;
+
+      // 不良原因統計（標準柏拉圖：由多到少排序 + 累積百分比）
+      const defectMap = {};
+      filtered.forEach(it => {
+        defectMap[it.category] = (defectMap[it.category] || 0) + 1;
+      });
+      const defectEntries = Object.entries(defectMap).sort((a, b) => b[1] - a[1]);
+      const defectLabels = defectEntries.map(e => e[0]);
+      const defectCounts = defectEntries.map(e => e[1]);
+      const totalDefects = defectCounts.reduce((sum, v) => sum + v, 0);
+      let runningSum = 0;
+      const cumulativePct = defectCounts.map(v => {
+        runningSum += v;
+        return totalDefects ? Number(((runningSum / totalDefects) * 100).toFixed(1)) : 0;
+      });
+
+      const dCanvas = document.getElementById('defectChart');
+      if (defectChartInstance) defectChartInstance.destroy();
+      defectChartInstance = new Chart(dCanvas, {
+        type: 'bar',
+        data: {
+          labels: defectLabels,
+          datasets: [
+            {
+              type: 'bar',
+              label: '異常件數',
+              data: defectCounts,
+              backgroundColor: '#e11d48',
+              borderRadius: 6,
+              yAxisID: 'y',
+              order: 2
+            },
+            {
+              type: 'line',
+              label: '累積百分比 (%)',
+              data: cumulativePct,
+              borderColor: '#0f172a',
+              backgroundColor: '#0f172a',
+              borderWidth: 2,
+              pointRadius: 4,
+              pointBackgroundColor: '#ffffff',
+              pointBorderColor: '#0f172a',
+              pointBorderWidth: 2,
+              tension: 0.2,
+              yAxisID: 'y1',
+              order: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            y: {
+              type: 'linear',
+              position: 'left',
+              beginAtZero: true,
+              ticks: { stepSize: 1 },
+              title: { display: true, text: '件數' }
+            },
+            y1: {
+              type: 'linear',
+              position: 'right',
+              min: 0,
+              max: 100,
+              grid: { drawOnChartArea: false },
+              ticks: { callback: (v) => `${v}%` },
+              title: { display: true, text: '累積%' }
+            }
+          },
+          plugins: {
+            legend: { display: true, position: 'top' },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ctx.dataset.yAxisID === 'y1'
+                  ? `累積百分比：${ctx.parsed.y}%`
+                  : `異常件數：${ctx.parsed.y} 件`
+              }
+            }
+          }
+        }
+      });
+
+      // 供應商異常排行
+      const supMap = {};
+      filtered.forEach(it => {
+        supMap[it.supplier] = (supMap[it.supplier] || 0) + 1;
+      });
+      const supEntries = Object.entries(supMap).sort((a, b) => b[1] - a[1]);
+
+      const sCanvas = document.getElementById('supplierChart');
+      if (supplierChartInstance) supplierChartInstance.destroy();
+      supplierChartInstance = new Chart(sCanvas, {
+        type: 'bar',
+        data: {
+          labels: supEntries.map(e => e[0]),
+          datasets: [{
+            label: '異常件數',
+            data: supEntries.map(e => e[1]),
+            backgroundColor: '#0f172a',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } },
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    function renderTable(filtered) {
+      const tbody = document.getElementById('issueTableBody');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-sm text-slate-400">目前沒有符合條件的 NG 異常單</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map(it => {
+        const meta = STATUS_META[it.status] || STATUS_META.OPEN;
+        const overdue = isOverdue(it);
+        return `
+          <tr class="hover:bg-slate-50 transition align-top">
+            <td class="py-3.5 px-4">
+              <div class="font-bold text-slate-900">${escapeHtml(it.issueNo)}</div>
+              <div class="text-xs text-slate-400 mt-0.5">${escapeHtml(it.date)}</div>
+            </td>
+            <td class="py-3.5 px-3">
+              <div class="font-semibold text-slate-800">${escapeHtml(it.supplier)}</div>
+              <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(it.part)}</div>
+            </td>
+            <td class="py-3.5 px-3 max-w-[260px]">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">${escapeHtml(it.category)}</span>
+                ${it.qty ? `<span class="text-xs text-slate-500">數量：${escapeHtml(it.qty)}</span>` : ''}
+              </div>
+              <div class="text-xs text-slate-700 mt-1 leading-relaxed">${escapeHtml(it.reason)}</div>
+            </td>
+            <td class="py-3.5 px-3 max-w-[260px] text-xs text-slate-600 leading-relaxed">
+              ${escapeHtml(it.action || '尚未填寫對策')}
+            </td>
+            <td class="py-3.5 px-3 text-center whitespace-nowrap">
+              <div class="text-xs font-semibold ${overdue ? 'text-rose-700' : 'text-slate-700'}">${escapeHtml(it.dueDate)}</div>
+              ${overdue ? `<span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-600 text-white">已逾期</span>` : ''}
+            </td>
+            <td class="py-3.5 px-3 text-center whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold border ${meta.cls}">${meta.label}</span>
+            </td>
+            <td class="py-3.5 px-4 text-center whitespace-nowrap space-x-2 text-xs font-semibold">
+              <button onclick="editIssue('${it.id}')" class="text-blue-600 hover:underline">編輯</button>
+              <button onclick="deleteIssue('${it.id}')" class="text-rose-600 hover:underline">刪除</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openIssueModal(issue = null) {
+      const today = getTodayStr();
+      const nextNum = String(state.issues.length + 1).padStart(3, '0');
+      document.getElementById('issueModalTitle').textContent = issue ? '編輯 NG 異常單' : '新增 NG 異常單';
+      document.getElementById('issId').value = issue?.id || '';
+      document.getElementById('issNo').value = issue?.issueNo || `CAR-${today.slice(0, 4)}-${nextNum}`;
+      document.getElementById('issDate').value = issue?.date || today;
+      document.getElementById('issSupplier').value = issue?.supplier || '';
+      document.getElementById('issPart').value = issue?.part || '';
+      document.getElementById('issCategory').value = issue?.category || '毛邊';
+      document.getElementById('issStatus').value = issue?.status || 'OPEN';
+      document.getElementById('issDueDate').value = issue?.dueDate || today;
+      document.getElementById('issQty').value = issue?.qty ?? '';
+      document.getElementById('issReason').value = issue?.reason || '';
+      document.getElementById('issAction').value = issue?.action || '';
+
+      const m = document.getElementById('issueModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeIssueModal() {
+      const m = document.getElementById('issueModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function saveIssue(e) {
+      e.preventDefault();
+      const id = document.getElementById('issId').value || 'ng_' + Date.now();
+      const qtyRaw = document.getElementById('issQty').value;
+      const item = {
+        id,
+        issueNo: document.getElementById('issNo').value.trim(),
+        date: document.getElementById('issDate').value,
+        supplier: document.getElementById('issSupplier').value.trim(),
+        part: document.getElementById('issPart').value.trim(),
+        category: document.getElementById('issCategory').value,
+        status: document.getElementById('issStatus').value,
+        dueDate: document.getElementById('issDueDate').value,
+        qty: qtyRaw === '' ? '' : Number(qtyRaw),
+        reason: document.getElementById('issReason').value.trim(),
+        action: document.getElementById('issAction').value.trim()
+      };
+      const idx = state.issues.findIndex(x => x.id === id);
+      if (idx >= 0) state.issues[idx] = item;
+      else state.issues.unshift(item);
+
+      saveState();
+      closeIssueModal();
+      renderAll();
+      showToast('已儲存 NG 異常單');
+    }
+
+    function editIssue(id) {
+      const found = state.issues.find(i => i.id === id);
+      if (found) openIssueModal(found);
+    }
+
+    function deleteIssue(id) {
+      state.issues = state.issues.filter(i => i.id !== id);
+      saveState();
+      renderAll();
+      showToast('已刪除異常單');
+    }
+
+    function exportCSV() {
+      const headers = ['異常單號', '發生日期', '供應商', '料號/品名', '不良分類', 'NG數量', '退回原因說明', '改善對策', '預計結案日', '狀態'];
+      const rows = state.issues.map(i => [
+        i.issueNo, i.date, i.supplier, i.part, i.category, i.qty ?? '', i.reason, i.action, i.dueDate,
+        (STATUS_META[i.status]?.label || i.status)
+      ]);
+      const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '供應商NG異常改善紀錄.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已匯出 CSV');
+    }
+
+    function renderAll() {
+      renderSupplierFilter();
+      renderStatusChips();
+      const filtered = getFilteredIssues();
+      renderKPIs(filtered);
+      renderCharts(filtered);
+      renderTable(filtered);
+    }
+
+    loadState();
+    renderAll();
+  </script>
+</body>
+</html>
