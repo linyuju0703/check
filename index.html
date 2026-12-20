@@ -40,6 +40,10 @@
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
+        <a href="ng_tracker.html" class="px-3 py-2 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs sm:text-sm font-medium border border-rose-500/40 transition flex items-center gap-1">
+          <span>NG 異常追蹤</span>
+          <span aria-hidden="true">↗</span>
+        </a>
         <label class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5 cursor-pointer select-none" title="開啟後只記錄材質，不套用上下限紅燈判定">
           <input type="checkbox" id="ignoreStandardsToggle" onchange="toggleIgnoreStandards(this.checked)" class="rounded accent-blue-500" />
           <span class="hidden sm:inline">僅記錄材質</span>
@@ -111,7 +115,7 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">供應商</label>
-          <input id="recSupplier" required class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="例如 YS" />
+          <input id="recSupplier" required class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="例如 友秀" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">試模日期</label>
@@ -1023,4 +1027,4 @@
     renderAll();
   </script>
 </body>
-</html>
+</html>l>
