@@ -140,7 +140,10 @@
             <option value="量產抽檢"></option>
           </datalist>
         </div>
-       
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">試模日期</label>
+          <input id="recDate" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">判定結果</label>
           <select id="recResult" class="w-full px-3 py-2 rounded-xl border border-slate-300">
@@ -580,12 +583,12 @@
           <th class="py-3.5 px-3 font-bold border-r border-slate-700 w-36 text-center bg-slate-850">${skipCheck ? '標準比對（無）' : `${escapeHtml(group.material)} 標準範圍`}</th>
           ${displayRecords.map(r => `
             <th class="py-3 px-3 font-bold border-r border-slate-700 text-center min-w-[140px]">
-              <div>${escapeHtml(r.stage)}</div>
-              <div class="text-[15px] font-normal text-slate-500 mt-0.5">${escapeHtml(r.trialDate || '-')}</div>
-              <div class="text-[15px] font-normal text-slate-300 mt-0.5">${escapeHtml(r.result === 'CONDITIONAL' ? '有條件通過' : r.result)}</div>
-              <div class="mt-1.5 flex justify-center gap-4 text-[13px]">
-                <button onclick="editRecord('${r.id}')" class="underline text-blue-500 hover:text-white">編輯</button>
-                <button onclick="deleteRecord('${r.id}')" class="underline text-rose-500 hover:text-white">刪除</button>
+              <div class="text-base">${escapeHtml(r.stage)}</div>
+              <div class="text-xs font-normal text-slate-300 mt-0.5">${escapeHtml(r.trialDate || '-')}</div>
+              <div class="text-xs font-normal text-slate-300 mt-0.5">${escapeHtml(r.result === 'CONDITIONAL' ? '有條件通過' : r.result)}</div>
+              <div class="mt-2 flex justify-center gap-3 text-sm">
+                <button onclick="editRecord('${r.id}')" class="underline text-blue-300 hover:text-white">編輯</button>
+                <button onclick="deleteRecord('${r.id}')" class="underline text-rose-300 hover:text-white">刪除</button>
               </div>
             </th>
           `).join('')}
@@ -1024,4 +1027,4 @@
     renderAll();
   </script>
 </body>
-</html>l>
+</html>
