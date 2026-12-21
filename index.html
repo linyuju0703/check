@@ -581,9 +581,9 @@
           ${displayRecords.map(r => `
             <th class="py-3 px-3 font-bold border-r border-slate-700 text-center min-w-[140px]">
               <div>${escapeHtml(r.stage)}</div>
-              <div class="text-[10px] font-normal text-slate-500 mt-0.5">${escapeHtml(r.trialDate || '-')}</div>
-              <div class="text-[11px] font-normal text-slate-300 mt-0.5">${escapeHtml(r.result === 'CONDITIONAL' ? '有條件通過' : r.result)}</div>
-              <div class="mt-1.5 flex justify-center gap-2 text-[11px]">
+              <div class="text-[15px] font-normal text-slate-500 mt-0.5">${escapeHtml(r.trialDate || '-')}</div>
+              <div class="text-[15px] font-normal text-slate-300 mt-0.5">${escapeHtml(r.result === 'CONDITIONAL' ? '有條件通過' : r.result)}</div>
+              <div class="mt-1.5 flex justify-center gap-4 text-[13px]">
                 <button onclick="editRecord('${r.id}')" class="underline text-blue-500 hover:text-white">編輯</button>
                 <button onclick="deleteRecord('${r.id}')" class="underline text-rose-500 hover:text-white">刪除</button>
               </div>
