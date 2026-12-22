@@ -115,7 +115,7 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">供應商</label>
-          <input id="recSupplier" required class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="例如 友秀" />
+          <input id="recSupplier" required class="w-full px-3 py-2 rounded-xl border border-slate-300" placeholder="例如 0000" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">試模日期</label>
@@ -287,9 +287,9 @@
     };
 
     const DEFAULT_RECORDS = [
-      { id: 'r1', partCode: 'A-101', partName: '前飾蓋', supplier: '友秀', trialDate: '2026-12-03', material: 'ABS', stage: 'T1', result: 'OK', injTemp: 110, injTime: 2.8, meltTemp: 225, moldTemp: 60, note: '首件 OK' },
-      { id: 'r2', partCode: 'A-101', partName: '前飾蓋', supplier: '友秀', trialDate: '2026-12-10', material: 'ABS', stage: 'T2', result: 'OK', injTemp: 115, injTime: 3.0, meltTemp: 230, moldTemp: 62, note: '微調保壓' },
-      { id: 'r3', partCode: 'A-101', partName: '前飾蓋', supplier: '友秀', trialDate: '2026-12-18', material: 'ABS', stage: 'PVT', result: 'CONDITIONAL', injTemp: 148, injTime: 3.1, meltTemp: 232, moldTemp: 62, note: '射壓偏高需確認' }
+      { id: 'r1', partCode: 'A-101', partName: '前飾蓋', supplier: '0000', trialDate: '2026-12-03', material: 'ABS', stage: 'T1', result: 'OK', injTemp: 110, injTime: 2.8, meltTemp: 225, moldTemp: 60, note: '首件 OK' },
+      { id: 'r2', partCode: 'A-101', partName: '前飾蓋', supplier: '0000', trialDate: '2026-12-10', material: 'ABS', stage: 'T2', result: 'OK', injTemp: 115, injTime: 3.0, meltTemp: 230, moldTemp: 62, note: '微調保壓' },
+      { id: 'r3', partCode: 'A-101', partName: '前飾蓋', supplier: '0000', trialDate: '2026-12-18', material: 'ABS', stage: 'PVT', result: 'CONDITIONAL', injTemp: 148, injTime: 3.1, meltTemp: 232, moldTemp: 62, note: '射壓偏高需確認' }
     ];
 
     let appState = {
